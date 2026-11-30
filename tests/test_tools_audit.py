@@ -6,27 +6,32 @@ via try/finally regardless of run_tool outcome.
 
 Uses a MockMCP to capture the closures without spinning up a FastMCP server.
 """
-import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
-import src.audit as audit
+import pytest
+
+from src import audit
 
 
 def _build_tool_registry():
     """Register tools on a fake MCP and return {name: fn}."""
+    from typing import Any
+
     from src.tools.mysql import register_tools
 
     registry = {}
 
     class MockMCP:
-        def tool(self, fn=None, **_kwargs):
+        @staticmethod
+        def tool(fn=None, **_kwargs):
             def decorator(target):
                 registry[target.__name__] = target
                 return target
 
             return decorator(fn) if fn is not None else decorator
 
-    register_tools(MockMCP())
+    mock_mcp: Any = MockMCP()
+    register_tools(mock_mcp)
     return registry
 
 
@@ -58,11 +63,13 @@ class TestExecuteQueryAudit:
         """Audit fires with status='error' when run_tool raises ValueError (blocked query)."""
         ctx = MagicMock()
 
-        with patch("src.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))), \
-             patch.object(audit, "log_query_event") as mock_audit:
-            with pytest.raises(ValueError, match="blocked"):
-                await tools["execute_query"](sql="DROP TABLE x", ctx=ctx, database="mydb")
+        with (
+            patch("src.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("src.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
+            patch.object(audit, "log_query_event") as mock_audit,
+            pytest.raises(ValueError, match="blocked"),
+        ):
+            await tools["execute_query"](sql="DROP TABLE x", ctx=ctx, database="mydb")
 
         mock_audit.assert_called_once_with(
             tool="execute_query", sql="DROP TABLE x", database="mydb", status="error"
@@ -93,11 +100,13 @@ class TestGetTableSampleAudit:
         """Audit fires with status='error' when run_tool raises (any error)."""
         ctx = MagicMock()
 
-        with patch("src.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.tools.mysql.run_tool", new=AsyncMock(side_effect=RuntimeError("db down"))), \
-             patch.object(audit, "log_query_event") as mock_audit:
-            with pytest.raises(RuntimeError, match="db down"):
-                await tools["get_table_sample"](database="mydb", table="users", ctx=MagicMock(), rows=5)
+        with (
+            patch("src.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("src.tools.mysql.run_tool", new=AsyncMock(side_effect=RuntimeError("db down"))),
+            patch.object(audit, "log_query_event") as mock_audit,
+            pytest.raises(RuntimeError, match="db down"),
+        ):
+            await tools["get_table_sample"](database="mydb", table="users", ctx=ctx, rows=5)
 
         mock_audit.assert_called_once_with(
             tool="get_table_sample",
@@ -121,7 +130,7 @@ class TestToolAnnotations:
         assert len(registered_tools) == 6
         for tool in registered_tools:
             assert tool.annotations is not None, f"{tool.name} missing annotations"
-            assert tool.annotations.readOnlyHint is True, f"{tool.name} readOnlyHint"
-            assert tool.annotations.destructiveHint is False, f"{tool.name} destructiveHint"
-            assert tool.annotations.idempotentHint is True, f"{tool.name} idempotentHint"
-            assert tool.annotations.openWorldHint is False, f"{tool.name} openWorldHint"
+            assert tool.annotations.read_only_hint is True, f"{tool.name} read_only_hint"
+            assert tool.annotations.destructive_hint is False, f"{tool.name} destructive_hint"
+            assert tool.annotations.idempotent_hint is True, f"{tool.name} idempotent_hint"
+            assert tool.annotations.open_world_hint is False, f"{tool.name} open_world_hint"

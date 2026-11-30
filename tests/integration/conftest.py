@@ -5,15 +5,13 @@ Loads credentials from .env. Auto-skips all tests if the host is not reachable.
 """
 from pathlib import Path
 
-import asyncio
-
+import aiomysql
 import pytest
 import pytest_asyncio
-import aiomysql
 from dotenv import load_dotenv
 
 from src.config import DatabaseConfig
-from src.db.repository import SchemaRepository, QueryRepository
+from src.db.repository import QueryRepository, SchemaRepository
 from src.db.secure_repository import SecureQueryRepository
 
 load_dotenv(Path(__file__).parents[2] / ".env")
@@ -41,7 +39,7 @@ async def pool(db_config: DatabaseConfig):
             connect_timeout=db_config.connect_timeout,
             init_command="SET SESSION TRANSACTION READ ONLY",
         )
-    except (OSError, asyncio.TimeoutError, aiomysql.OperationalError) as exc:
+    except (TimeoutError, OSError, aiomysql.OperationalError) as exc:
         if isinstance(exc, aiomysql.OperationalError):
             err_code = exc.args[0] if exc.args else None
             if err_code not in {2003, 2005, 2013}:

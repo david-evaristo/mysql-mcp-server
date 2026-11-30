@@ -7,7 +7,6 @@ import pytest
 
 from src.db.repository import SchemaRepository
 
-
 pytestmark = pytest.mark.integration
 
 

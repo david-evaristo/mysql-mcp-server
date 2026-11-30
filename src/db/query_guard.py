@@ -14,7 +14,7 @@ import sqlparse
 
 _audit_logger = logging.getLogger("mysql-mcp.audit")
 
-# Single constant — shared by query_guard and repository (OCP / DRY)
+# Blocked write/DDL/admin keywords enforced by WriteKeywordValidator
 WRITE_KEYWORDS: frozenset[str] = frozenset({
     "insert", "update", "delete", "drop", "truncate",
     "alter", "create", "replace", "call", "exec",
@@ -60,7 +60,15 @@ class WriteKeywordValidator:
 
 
 _COMMENT_RE = re.compile(r"(--[^\n]*|#[^\n]*|/\*.*?\*/)", re.DOTALL)
-_LIMIT_RE = re.compile(r"\bLIMIT\s+\d+\b", re.IGNORECASE)
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9_$]+$")
+
+
+def validate_identifier(name: str) -> None:
+    """Validate that a database or table identifier contains only safe characters."""
+    if not _IDENTIFIER_RE.match(name):
+        raise ValueError(
+            "Invalid identifier — must contain only letters, digits, underscores, or $."
+        )
 
 
 def _remove_comments(sql: str) -> str:
@@ -105,11 +113,12 @@ _DEFAULT_VALIDATORS: tuple[QueryValidator, ...] = (
 
 
 def build_default_validators() -> list[QueryValidator]:
+    """Return a fresh list of the default query validators."""
     return list(_DEFAULT_VALIDATORS)
 
 
 def validate_query(sql: str, validators: list[QueryValidator] | None = None) -> None:
-    """Runs all registered validators."""
+    """Run all registered validators against the SQL statement."""
     for v in (validators if validators is not None else _DEFAULT_VALIDATORS):
         try:
             v.validate(sql)

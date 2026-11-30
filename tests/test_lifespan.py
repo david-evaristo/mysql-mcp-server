@@ -80,7 +80,7 @@ class TestConnectionPoolInitCommand:
 
         async def capturing_side_effect(**kwargs):
             captured.update(kwargs)
-            return (await side_effect(**kwargs))
+            return await side_effect(**kwargs)
 
         with patch("src.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect):
             await cp.acquire()

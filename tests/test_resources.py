@@ -4,8 +4,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 def _build_registered_handlers():
     """Register resources on a fake MCP and return {uri: handler}."""
-    from src.resources.mysql import register_resources
     from fastmcp import FastMCP
+
+    from src.resources.mysql import register_resources
 
     registered = {}
     mcp = MagicMock(spec=FastMCP)
@@ -79,8 +80,8 @@ class TestResourceTables:
             result = await _HANDLERS["schema://{database}/tables"](database="db", ctx=ctx)
 
         assert "events" in result
-        assert "?" in result    # fallback para approx_rows None
-        assert "0" in result    # fallback para size_mb None
+        assert "?" in result    # fallback for approx_rows None
+        assert "0" in result    # fallback for size_mb None
 
     async def test_invalid_database_error_does_not_echo_value(self):
         ctx = MagicMock()

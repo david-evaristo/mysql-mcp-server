@@ -75,7 +75,7 @@ class TestWriteKeywordValidator:
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("SELECT 1 /* DROP TABLE t */")
 
-    # --- CR-1: file I/O keywords ---
+    # --- file I/O keywords ---
     def test_select_into_outfile_blocked(self):
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("SELECT * FROM t INTO OUTFILE '/tmp/x.csv'")
@@ -88,7 +88,7 @@ class TestWriteKeywordValidator:
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("LOAD DATA INFILE '/etc/passwd' INTO TABLE tmp")
 
-    # --- CR-1: prepared statement bypass ---
+    # --- prepared statement bypass ---
     def test_execute_blocked(self):
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("EXECUTE stmt")
@@ -101,7 +101,7 @@ class TestWriteKeywordValidator:
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("DEALLOCATE PREPARE stmt")
 
-    # --- CR-1: DDL / admin ---
+    # --- DDL / admin ---
     def test_set_blocked(self):
         with pytest.raises(ValueError, match="write operation"):
             WriteKeywordValidator().validate("SET GLOBAL max_connections = 1")
@@ -161,9 +161,9 @@ class TestAddLimit:
         assert result == "SELECT * FROM t LIMIT 100"
 
     def test_limit_in_line_comment_is_not_treated_as_existing_limit(self):
-        # "-- LIMIT 1000" é comentário — comentários devem ser removidos antes do parse
+        # "-- LIMIT 1000" is a comment — comments must be stripped before parsing
         result = add_limit("SELECT * FROM t -- LIMIT 1000", 500)
-        assert "--" not in result  # comentário removido
+        assert "--" not in result  # comment removed
         assert result.upper().endswith("LIMIT 500")
 
     def test_limit_in_block_comment_is_not_treated_as_existing_limit(self):
@@ -171,7 +171,7 @@ class TestAddLimit:
         assert result.upper().endswith("LIMIT 500")
 
     def test_limit_offset_count_syntax_is_capped(self):
-        # LIMIT 0, 1000 → a contagem (1000) deve ser limitada a 500
+        # LIMIT 0, 1000 -> the count (1000) must be capped at 500
         result = add_limit("SELECT * FROM t LIMIT 0, 1000", 500)
         assert "1000" not in result
         assert "500" in result
@@ -183,9 +183,11 @@ class TestAddLimit:
 
 class TestValidateQueryAuditLog:
     def test_blocked_query_logs_hash_not_sql(self, caplog):
-        with caplog.at_level(logging.WARNING, logger="mysql-mcp.audit"):
-            with pytest.raises(ValueError):
-                validate_query("DROP TABLE users")
+        with (
+            caplog.at_level(logging.WARNING, logger="mysql-mcp.audit"),
+            pytest.raises(ValueError),
+        ):
+            validate_query("DROP TABLE users")
 
         assert len(caplog.records) == 1
         msg = caplog.records[0].getMessage()

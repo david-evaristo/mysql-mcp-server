@@ -4,6 +4,7 @@ from src.logging_config import configure_logging
 
 
 def main() -> None:
+    """Configure logging and run the MCP server over stdio."""
     configure_logging()
     mcp.run(transport="stdio")
 

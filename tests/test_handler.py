@@ -1,9 +1,10 @@
 # tests/test_handler.py
 import logging
+
 import pytest
 
-from src.handler import run_tool
 from src.db.exceptions import DatabaseError
+from src.handler import run_tool
 
 _log = logging.getLogger("test")
 
@@ -58,8 +59,8 @@ class TestRunToolRateLimit:
         assert result == 99
 
     async def test_call_within_rate_limit_passes(self):
-        from src.rate_limiter import RateLimiter
         import src.handler as _handler
+        from src.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=5, window=60.0))
 
         async def _coro():
@@ -69,8 +70,8 @@ class TestRunToolRateLimit:
         assert result == "ok"
 
     async def test_call_over_rate_limit_raises_runtime_error(self):
-        from src.rate_limiter import RateLimiter
         import src.handler as _handler
+        from src.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         async def _coro():
@@ -81,8 +82,8 @@ class TestRunToolRateLimit:
             await run_tool("op", _coro(), _log)  # second: blocked
 
     async def test_coroutine_not_executed_when_rate_limited(self):
-        from src.rate_limiter import RateLimiter
         import src.handler as _handler
+        from src.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         executed = []

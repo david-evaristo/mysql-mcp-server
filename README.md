@@ -198,9 +198,9 @@ claude mcp add mysql --transport http http://127.0.0.1:8000
 | `list_databases` | — | Lists all user databases in the cluster (excludes system DBs). |
 | `list_tables` | `database: str` | Lists tables with size (MB) and estimated row counts. |
 | `describe_table` | `database: str, table: str` | Returns columns, data types, indexes, and constraints. |
-| `execute_query` | `query: str, database?: str` | Safely executes a read-only `SELECT` query with automatic `LIMIT`. |
-| `search_tables` | `pattern: str` | Searches for tables matching a `LIKE` pattern across the entire cluster. |
-| `get_table_sample` | `database: str, table: str, limit?: int` | Returns a sample of rows to inspect data shape without manual SQL. |
+| `execute_query` | `sql: str, database?: str, limit?: int` | Safely executes a read-only `SELECT` query with automatic `LIMIT`. |
+| `search_tables` | `pattern: str, database?: str` | Searches for tables matching a `LIKE` pattern across the cluster or in one DB. |
+| `get_table_sample` | `database: str, table: str, rows?: int` | Returns a sample of rows to inspect data shape without manual SQL. |
 
 ### MCP Resources
 

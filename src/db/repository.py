@@ -8,7 +8,6 @@ QueryRepository  — query execution and data sampling.
 Tools depend on these classes, not on the aiomysql driver directly.
 """
 import asyncio
-import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -17,10 +16,7 @@ from typing import Any
 import aiomysql
 
 from .exceptions import DatabaseError, QueryTimeoutError
-from .query_guard import SYSTEM_DATABASES, add_limit
-
-_IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9_$]+$")
-
+from .query_guard import SYSTEM_DATABASES, add_limit, validate_identifier
 
 _EXCLUDED_DATABASES_CLAUSE = (
     "TABLE_SCHEMA NOT IN ("
@@ -109,12 +105,13 @@ class SchemaRepository(BaseRepository):
         """
         try:
             async with self._cursor() as cur:
-                # 1. Primeiro checa se o database existe
+                # 1. Check whether the database exists
                 await cur.execute("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s", (database,))
+                # noinspection PyUnresolvedReferences
                 if not await cur.fetchone():
                     raise ValueError(f"Database '{database}' not found.")
 
-                # 2. Busca as tabelas
+                # 2. Fetch table metadata
                 await cur.execute(sql, (database,))
                 rows = await cur.fetchall()  # type: ignore[misc]
         except aiomysql.Error as exc:
@@ -257,10 +254,10 @@ class TableCache(BaseRepository):
         """
         now = time.monotonic()
         if now < self._expires_at.get(database, 0.0):
-            return self._cache[database]                     # fast path
+            return self._cache[database]  # fast path
 
-        async with self._get_lock(database):                 # serializa por banco
-            if now < self._expires_at.get(database, 0.0):   # re-check após lock
+        async with self._get_lock(database):  # serialize per database
+            if time.monotonic() < self._expires_at.get(database, 0.0):  # re-check after acquiring lock
                 return self._cache[database]
 
             try:
@@ -344,13 +341,13 @@ class QueryRepository(BaseRepository):
                     await conn.select_db(database)
                 async with conn.cursor(aiomysql.DictCursor) as cur:
                     await cur.execute(sql)
-                    _rows = await cur.fetchall()  # type: ignore[misc]
+                    fetched_rows = await cur.fetchall()  # type: ignore[misc]
                     _col_names = _column_names(cur)
-                    return _rows, _col_names
+                    return fetched_rows, _col_names
 
         try:
             rows, col_names = await asyncio.wait_for(_run(), timeout=self._query_timeout)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise QueryTimeoutError(f"Query exceeded the time limit of {self._query_timeout}s.") from exc
         except aiomysql.Error as exc:
             raise DatabaseError("Query execution failed.") from exc
@@ -382,8 +379,8 @@ class QueryRepository(BaseRepository):
             QueryTimeoutError: The sample exceeded the time limit.
             DatabaseError:     The driver failed while sampling.
         """
-        if not _IDENTIFIER_RE.match(database) or not _IDENTIFIER_RE.match(table):
-            raise ValueError("Invalid identifier — must contain only letters, digits, underscores, or $.")
+        validate_identifier(database)
+        validate_identifier(table)
         sample_size = min(rows, 20)
         valid = await self._table_cache.get_valid_tables(database)
         if table not in valid:
@@ -394,12 +391,12 @@ class QueryRepository(BaseRepository):
             """Run the sample query and return the rows and column names."""
             async with self._cursor() as cur:
                 await cur.execute(sql)
-                data_ = await cur.fetchall()  # type: ignore[misc]
-                return data_, _column_names(cur)
+                fetched_data = await cur.fetchall()  # type: ignore[misc]
+                return fetched_data, _column_names(cur)
 
         try:
             data, col_names = await asyncio.wait_for(_run(), timeout=self._query_timeout)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise QueryTimeoutError(
                 f"Table sample exceeded the time limit of {self._query_timeout}s."
             ) from exc

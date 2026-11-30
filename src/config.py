@@ -1,5 +1,5 @@
 """
-Centralised configuration — reads environment variables exactly once.
+Centralized configuration — reads environment variables exactly once.
 Isolates the rest of the code from os.environ (DIP / SRP).
 """
 import os
@@ -120,7 +120,7 @@ class DatabaseConfig:
 
 
 def get_transport() -> str:
-    """Return the MCP transport mode; raises ``ValueError`` for unrecognised values."""
+    """Return the MCP transport mode; raises ``ValueError`` for unrecognized values."""
     transport = os.getenv("MCP_TRANSPORT", "http").strip().lower()
     if transport not in ("http", "stdio"):
         raise ValueError(f"Invalid MCP_TRANSPORT {transport!r}. Expected 'http' or 'stdio'.")

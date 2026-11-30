@@ -7,7 +7,7 @@ import aiomysql
 import pytest
 
 from src.db.exceptions import DatabaseError
-from src.db.repository import SchemaRepository, TableCache, QueryRepository
+from src.db.repository import QueryRepository, SchemaRepository, TableCache
 from tests.conftest import make_pool
 
 
@@ -43,9 +43,9 @@ class TestListTables:
                  "approx_rows": 100, "size_mb": 1.5,
                  "created_at": None, "updated_at": None}]
         pool, _, cur = make_pool(rows=rows)
-        # Mock fetchone para retornar o nome do banco (Database exists)
+        # Mock fetchone to return the database name (Database exists)
         cur.fetchone = AsyncMock(return_value={"SCHEMA_NAME": "mydb"})
-        # Mock fetchall para retornar os dados da tabela
+        # Mock fetchall to return table metadata
         cur.fetchall = AsyncMock(return_value=rows)
         repo = SchemaRepository(pool)
 
@@ -130,7 +130,7 @@ class TestSearchTables:
     async def test_returns_matching_tables(self):
         """Matching tables are returned with database, table and approx. rows."""
         rows = [{"database": "appdb", "table": "users", "approx_rows": 50}]
-        pool, _, cur = make_pool(rows=rows)
+        pool, _, _ = make_pool(rows=rows)
         repo = SchemaRepository(pool)
 
         result = await repo.search_tables("%user%")
@@ -279,6 +279,7 @@ class TestExecuteQuery:
     async def test_timeout_raises_query_timeout_error(self):
         """A timeout is raised as ``QueryTimeoutError``."""
         from unittest.mock import patch
+
         from src.db.exceptions import QueryTimeoutError
 
         pool, _, _ = make_pool(rows=[])
@@ -287,11 +288,13 @@ class TestExecuteQuery:
         async def fake_wait_for(coro, **_):
             """Simulate ``asyncio.wait_for`` timing out."""
             coro.close()
-            raise asyncio.TimeoutError
+            raise TimeoutError
 
-        with patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for):
-            with pytest.raises(QueryTimeoutError, match="exceeded the time limit"):
-                await repo.execute_query("SELECT 1")
+        with (
+            patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
+            pytest.raises(QueryTimeoutError, match="exceeded the time limit"),
+        ):
+            await repo.execute_query("SELECT 1")
 
     async def test_timeout_is_subclass_of_timeout_error(self):
         # Callers can catch the built-in TimeoutError without importing our custom exception.
@@ -304,11 +307,13 @@ class TestExecuteQuery:
         async def fake_wait_for(coro, **_):
             """Simulate ``asyncio.wait_for`` timing out."""
             coro.close()
-            raise asyncio.TimeoutError
+            raise TimeoutError
 
-        with patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for):
-            with pytest.raises(TimeoutError):
-                await repo.execute_query("SELECT 1")
+        with (
+            patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
+            pytest.raises(TimeoutError),
+        ):
+            await repo.execute_query("SELECT 1")
 
 
 class TestGetTableSample:

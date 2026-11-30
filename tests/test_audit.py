@@ -1,15 +1,14 @@
 import hashlib
 import json
 import logging
+from unittest.mock import patch
 
-import pytest
-
-from src.audit import log_query_event
+from src.audit import AUDIT_LOGGER_NAME, log_query_event
 
 
 class TestLogQueryEventFields:
     def test_all_required_fields_present(self, caplog):
-        with caplog.at_level(logging.INFO, logger="mysql-audit"):
+        with caplog.at_level(logging.INFO, logger=AUDIT_LOGGER_NAME):
             log_query_event(tool="execute_query", sql="SELECT 1", database="mydb")
 
         assert len(caplog.records) == 1
@@ -22,7 +21,7 @@ class TestLogQueryEventFields:
 
     def test_query_hash_is_sha256(self, caplog):
         sql = "SELECT * FROM users"
-        with caplog.at_level(logging.INFO, logger="mysql-audit"):
+        with caplog.at_level(logging.INFO, logger=AUDIT_LOGGER_NAME):
             log_query_event(tool="execute_query", sql=sql, database="mydb")
 
         event = json.loads(caplog.records[0].message)
@@ -30,7 +29,7 @@ class TestLogQueryEventFields:
         assert event["query_hash"] == expected
 
     def test_database_none_emits_empty_string(self, caplog):
-        with caplog.at_level(logging.INFO, logger="mysql-audit"):
+        with caplog.at_level(logging.INFO, logger=AUDIT_LOGGER_NAME):
             log_query_event(tool="execute_query", sql="SELECT 1", database=None)
 
         event = json.loads(caplog.records[0].message)
@@ -40,7 +39,7 @@ class TestLogQueryEventFields:
 class TestAuditUser:
     def test_user_from_env(self, caplog, monkeypatch):
         monkeypatch.setenv("MYSQL_USER", "alice")
-        with caplog.at_level(logging.INFO, logger="mysql-audit"):
+        with caplog.at_level(logging.INFO, logger=AUDIT_LOGGER_NAME):
             log_query_event(tool="execute_query", sql="SELECT 1", database=None)
 
         event = json.loads(caplog.records[0].message)
@@ -48,7 +47,7 @@ class TestAuditUser:
 
     def test_user_defaults_to_unknown(self, caplog, monkeypatch):
         monkeypatch.delenv("MYSQL_USER", raising=False)
-        with caplog.at_level(logging.INFO, logger="mysql-audit"):
+        with caplog.at_level(logging.INFO, logger=AUDIT_LOGGER_NAME):
             log_query_event(tool="execute_query", sql="SELECT 1", database=None)
 
         event = json.loads(caplog.records[0].message)
@@ -56,10 +55,7 @@ class TestAuditUser:
 
 
 class TestAuditSilentOnFailure:
-    def test_logger_exception_does_not_propagate(self, monkeypatch):
-        def broken_logger(*args, **kwargs):
-            raise RuntimeError("broken")
-
-        monkeypatch.setattr("src.audit._audit_logger.info", broken_logger)
-        # Must not raise
-        log_query_event(tool="execute_query", sql="SELECT 1", database="mydb")
+    def test_logger_exception_does_not_propagate(self):
+        with patch.object(logging.Logger, "info", side_effect=RuntimeError("broken")):
+            # Must not raise
+            log_query_event(tool="execute_query", sql="SELECT 1", database="mydb")

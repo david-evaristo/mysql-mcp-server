@@ -19,6 +19,5 @@
 
 ## Skip
 
-- Files under `infrastructure/`
 - `.example`, `.env*`, and `*.lock` files
 - Auto-generated files

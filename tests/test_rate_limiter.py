@@ -1,5 +1,6 @@
 # tests/test_rate_limiter.py
 import time
+
 import pytest
 
 from src.rate_limiter import RateLimiter

@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Setup
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+uv venv && source .venv/bin/activate
+uv pip install -e ".[dev]"
 cp .env.example .env  # fill in real credentials
 
 # Run (stdio — Claude Desktop / Cursor)
-python main.py
+mysql-mcp-server  # or: python -m src.cli
 
 # Run (HTTP)
 MCP_TRANSPORT=http python -m src.server
@@ -38,11 +38,10 @@ pytest --cov=src --ignore=tests/integration
 
 | File | Purpose |
 |---|---|
-| `main.py` | stdio transport — Claude Desktop, Cursor |
-| `app.py` | ASGI/HTTP — Hugging Face Space |
+| `src/cli.py` | stdio transport — `mysql-mcp-server` console script (Claude Desktop, Cursor) |
 | `src/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
 
-All three import `mcp` from `src/initialization.py`, which is the FastMCP singleton.
+Both import `mcp` from `src/initialization.py`, which is the FastMCP singleton.
 
 ### Layer overview
 
@@ -58,7 +57,7 @@ FastMCP tools/resources (src/tools/mysql.py, src/resources/mysql.py)
 - **`src/db/lifespan.py`** — `ConnectionPool` (lazy `aiomysql` pool), `AppContext` (repository factory), `IAppContext` Protocol (for mocking in tests).
 - **`src/db/repository.py`** — `SchemaRepository` (metadata: databases/tables/columns/indexes), `QueryRepository` (query execution + `get_table_sample`), `TableCache` (TTL-based per-DB table name cache, 5 min, max 50 DBs).
 - **`src/db/secure_repository.py`** — `SecureQueryRepository` wraps `QueryRepository`. Runs `validate_query` before delegating and validates database/table identifiers against `^[A-Za-z0-9_$]+$`.
-- **`src/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SelectOnlyValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
+- **`src/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SqlParseValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
 - **`src/config.py`** — `DatabaseConfig` frozen dataclass, read once from env vars. Required: `MYSQL_HOST`, `MYSQL_USER`.
 - **`src/handler.py`** — `run_tool()`: `ValueError` → re-raise as-is; `DatabaseError` → raise `RuntimeError` with generic message.
 
@@ -77,9 +76,9 @@ Resources (`src/resources/mysql.py`): `schema://databases`, `schema://{database}
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `MYSQL_CONNECTION_MODE` | `teleport` | `teleport` (tunnel local) or `direct` (MySQL direto) |
-| `MYSQL_HOST` | — | Host do banco ou proxy local — `127.0.0.1` em teleport (required) |
-| `MYSQL_PORT` | `54855` (teleport) / `3306` (direct) | Porta MySQL |
+| `MYSQL_CONNECTION_MODE` | `teleport` | `teleport` (local tunnel) or `direct` (direct MySQL) |
+| `MYSQL_HOST` | — | Database host or local proxy — `127.0.0.1` in teleport mode (required) |
+| `MYSQL_PORT` | `54855` (teleport) / `3306` (direct) | MySQL port |
 | `MYSQL_USER` | — | Required |
 | `MYSQL_PASSWORD` | — | Required when `MYSQL_CONNECTION_MODE=direct` |
 | `MYSQL_DATABASE` | — | Optional default database |

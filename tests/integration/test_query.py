@@ -7,7 +7,6 @@ import pytest
 
 from src.db.secure_repository import SecureQueryRepository
 
-
 pytestmark = pytest.mark.integration
 
 

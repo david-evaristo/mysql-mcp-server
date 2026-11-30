@@ -1,8 +1,9 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
 
-from src.db.secure_repository import SecureQueryRepository
+import pytest
+
 from src.db.repository import QueryRepository
+from src.db.secure_repository import SecureQueryRepository
 
 
 def _make_inner():

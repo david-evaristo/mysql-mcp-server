@@ -34,20 +34,20 @@ def _create_mcp() -> FastMCP:
         _handler.configure_rate_limiter(RateLimiter(limit=config.rate_limit))
     else:
         _handler.configure_rate_limiter(None)
+    _COMMON_GUIDANCE = (
+        "Use list_databases to see available databases, list_tables to explore "
+        "the schema, describe_table to see columns, and execute_query to query data."
+    )
     if config.mode == "direct":
         instructions = (
-            "Read-only query server for a MySQL database, accessed via "
-            f"direct connection to {config.host}:{config.port}. "
-            "Use list_databases to see available databases, list_tables to explore "
-            "the schema, describe_table to see columns, and execute_query to query data. "
+            f"Read-only query server for a MySQL database, accessed via "
+            f"direct connection to {config.host}:{config.port}. {_COMMON_GUIDANCE} "
             "If the connection fails, ask the user to verify database host, port, credentials, and network connectivity."
         )
     else:
         instructions = (
             "Read-only query server for a MySQL cluster, accessed via "
-            "a Teleport proxy running on localhost. "
-            "Use list_databases to see available databases, list_tables to explore "
-            "the schema, describe_table to see columns, and execute_query to query data. "
+            f"a Teleport proxy running on localhost. {_COMMON_GUIDANCE} "
             "If the connection fails, ask the user to verify that a Teleport Database "
             "Access tunnel ('tsh db login' + 'tsh proxy db --tunnel') is running."
         )
@@ -61,7 +61,7 @@ def _create_mcp() -> FastMCP:
     register_resources(server)
 
     @server.custom_route("/health", methods=["GET"])
-    async def _health(request: Request) -> Response:
+    async def _health(_request: Request) -> Response:
         return JSONResponse({"status": "ok"})
 
     return server
