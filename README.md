@@ -177,7 +177,7 @@ In Cursor Settings > Features > MCP Servers:
 Start the server independently over HTTP:
 
 ```bash
-MCP_TRANSPORT=http PORT=8000 python -m src.server
+MCP_TRANSPORT=http PORT=8000 python -m mysql_mcp_server.server
 ```
 
 Then attach to it from your MCP client:
@@ -278,7 +278,7 @@ ruff check .
 mypy src
 
 # Interactive inspection with FastMCP Dev UI
-fastmcp dev src/server.py
+fastmcp dev src/mysql_mcp_server/server.py
 ```
 
 ### Releasing

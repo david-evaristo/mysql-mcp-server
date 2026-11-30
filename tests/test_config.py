@@ -3,7 +3,7 @@ import warnings
 
 import pytest
 
-from src.config import DatabaseConfig
+from mysql_mcp_server.config import DatabaseConfig
 
 
 class TestDatabaseConfigFromEnv:

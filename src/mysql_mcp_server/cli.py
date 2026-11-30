@@ -1,6 +1,6 @@
 """Console entry point — installed as `mysql-mcp-server` (see [project.scripts] in pyproject.toml)."""
-from src.initialization import mcp
-from src.logging_config import configure_logging
+from mysql_mcp_server.initialization import mcp
+from mysql_mcp_server.logging_config import configure_logging
 
 
 def main() -> None:

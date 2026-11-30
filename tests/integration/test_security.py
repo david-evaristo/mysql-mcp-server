@@ -5,7 +5,7 @@ Confirms that write keywords are blocked even against a real database.
 """
 import pytest
 
-from src.db.secure_repository import SecureQueryRepository
+from mysql_mcp_server.db.secure_repository import SecureQueryRepository
 
 pytestmark = pytest.mark.integration
 

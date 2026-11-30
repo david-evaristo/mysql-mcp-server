@@ -4,15 +4,16 @@ MCP tools — explicitly registered via register_tools(mcp).
 Tools delegate all logic to repositories — they do not know about aiomysql.
 """
 from collections.abc import Awaitable
-from typing import Any
+from typing import Annotated, Any
 
 from fastmcp import Context, FastMCP
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
-from src import audit
-from src.db import get_query_repo, get_schema_repo
-from src.handler import run_tool
-from src.logging_config import logger
+from mysql_mcp_server import audit
+from mysql_mcp_server.db import get_query_repo, get_schema_repo
+from mysql_mcp_server.handler import run_tool
+from mysql_mcp_server.logging_config import logger
 
 _READ_ONLY_ANNOTATIONS = ToolAnnotations(
     read_only_hint=True,
@@ -51,7 +52,10 @@ def register_tools(mcp: FastMCP) -> None:
         return await run_tool("list_databases", repo.list_databases(), logger)
 
     @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
-    async def list_tables(database: str, ctx: Context) -> list[dict[str, Any]]:
+    async def list_tables(
+        database: Annotated[str, Field(description="Database name (e.g. my_database).")],
+        ctx: Context,
+    ) -> list[dict[str, Any]]:
         """
         List all tables in a specific database with basic information.
 
@@ -63,7 +67,11 @@ def register_tools(mcp: FastMCP) -> None:
         return await run_tool("list_tables", repo.list_tables(database), logger)
 
     @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
-    async def describe_table(database: str, table: str, ctx: Context) -> dict[str, Any]:
+    async def describe_table(
+        database: Annotated[str, Field(description="Database name.")],
+        table: Annotated[str, Field(description="Table name.")],
+        ctx: Context,
+    ) -> dict[str, Any]:
         """
         Return the full structure of a table: columns, types, indexes, and constraints.
 
@@ -77,10 +85,10 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def execute_query(
-        sql: str,
+        sql: Annotated[str, Field(description="SELECT query only. Use `database.table` or set `database`.")],
         ctx: Context,
-        database: str | None = None,
-        limit: int = 100,
+        database: Annotated[str | None, Field(description="Optional default database for the query.")] = None,
+        limit: Annotated[int, Field(description="Maximum rows returned (1 to 500).", ge=1, le=500)] = 100,
     ) -> dict[str, Any]:
         """
         Execute a SELECT query on the MySQL cluster. Read-only access only.
@@ -102,9 +110,9 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def search_tables(
-        pattern: str,
+        pattern: Annotated[str, Field(description="SQL LIKE pattern (e.g. '%user%', 'account_%').")],
         ctx: Context,
-        database: str | None = None,
+        database: Annotated[str | None, Field(description="Optional database to restrict the search.")] = None,
     ) -> list[dict[str, Any]]:
         """
         Search tables by name (supports SQL LIKE pattern: % and _).
@@ -119,10 +127,10 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def get_table_sample(
-        database: str,
-        table: str,
+        database: Annotated[str, Field(description="Database name.")],
+        table: Annotated[str, Field(description="Table name.")],
         ctx: Context,
-        rows: int = 5,
+        rows: Annotated[int, Field(description="Number of sample rows (1 to 20).", ge=1, le=20)] = 5,
     ) -> dict[str, Any]:
         """
         Return a sample of rows from a table to understand the data format.
@@ -134,7 +142,7 @@ def register_tools(mcp: FastMCP) -> None:
             rows:     Number of sample rows (default 5, maximum 20)
         """
         repo = await get_query_repo(ctx)
-        sql_repr = f"SELECT * FROM `{database}`.`{table}` LIMIT {min(rows, 20)}"
+        sql_repr = f"SELECT * FROM `{database}`.`{table}` LIMIT {max(1, min(rows, 20))}"
         return await _run_audited_query(
             "get_table_sample",
             repo.get_table_sample(database, table, rows),

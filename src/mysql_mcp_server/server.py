@@ -1,10 +1,10 @@
-"""Entry point for python -m src.server — selects transport via env."""
+"""Entry point for python -m mysql_mcp_server.server — selects transport via env."""
 import logging
 import os
 
-from src.config import get_transport
-from src.initialization import mcp
-from src.logging_config import configure_logging
+from mysql_mcp_server.config import get_transport
+from mysql_mcp_server.initialization import mcp
+from mysql_mcp_server.logging_config import configure_logging
 
 if __name__ == "__main__":
     configure_logging()

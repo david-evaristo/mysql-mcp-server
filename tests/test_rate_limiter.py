@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from src.rate_limiter import RateLimiter
+from mysql_mcp_server.rate_limiter import RateLimiter
 
 
 class TestRateLimiter:

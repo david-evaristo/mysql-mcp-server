@@ -12,12 +12,13 @@ from fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from src import handler as _handler
-from src.config import DatabaseConfig
-from src.db.lifespan import build_lifespan
-from src.rate_limiter import RateLimiter
-from src.resources.mysql import register_resources
-from src.tools.mysql import register_tools
+from mysql_mcp_server import handler as _handler
+from mysql_mcp_server.config import DatabaseConfig
+from mysql_mcp_server.db.lifespan import build_lifespan
+from mysql_mcp_server.prompts.mysql import register_prompts
+from mysql_mcp_server.rate_limiter import RateLimiter
+from mysql_mcp_server.resources.mysql import register_resources
+from mysql_mcp_server.tools.mysql import register_tools
 
 load_dotenv()
 
@@ -42,7 +43,8 @@ def _create_mcp() -> FastMCP:
         instructions = (
             f"Read-only query server for a MySQL database, accessed via "
             f"direct connection to {config.host}:{config.port}. {_COMMON_GUIDANCE} "
-            "If the connection fails, ask the user to verify database host, port, credentials, and network connectivity."
+            "If the connection fails, ask the user to verify database host, port, "
+            "credentials, and network connectivity."
         )
     else:
         instructions = (
@@ -56,9 +58,11 @@ def _create_mcp() -> FastMCP:
         name="mysql-mcp-server",
         instructions=instructions,
         lifespan=partial(build_lifespan, config=config),
+        mask_error_details=True,
     )
     register_tools(server)
     register_resources(server)
+    register_prompts(server)
 
     @server.custom_route("/health", methods=["GET"])
     async def _health(_request: Request) -> Response:

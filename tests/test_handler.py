@@ -2,9 +2,10 @@
 import logging
 
 import pytest
+from fastmcp.exceptions import ToolError
 
-from src.db.exceptions import DatabaseError
-from src.handler import run_tool
+from mysql_mcp_server.db.exceptions import DatabaseError
+from mysql_mcp_server.handler import run_tool
 
 _log = logging.getLogger("test")
 
@@ -17,18 +18,18 @@ class TestRunTool:
         result = await run_tool("op", _coro(), _log)
         assert result == 42
 
-    async def test_value_error_is_reraised(self):
+    async def test_value_error_raises_tool_error(self):
         async def _coro():
             raise ValueError("bad input")
 
-        with pytest.raises(ValueError, match="bad input"):
+        with pytest.raises(ToolError, match="bad input"):
             await run_tool("op", _coro(), _log)
 
-    async def test_database_error_raises_runtime_error(self):
+    async def test_database_error_raises_tool_error(self):
         async def _coro():
             raise DatabaseError("db down")
 
-        with pytest.raises(RuntimeError, match="Error accessing the database"):
+        with pytest.raises(ToolError, match="Error accessing the database"):
             await run_tool("op", _coro(), _log)
 
     async def test_database_error_is_chained(self):
@@ -37,7 +38,7 @@ class TestRunTool:
         async def _coro():
             raise original
 
-        with pytest.raises(RuntimeError) as exc_info:
+        with pytest.raises(ToolError) as exc_info:
             await run_tool("op", _coro(), _log)
 
         assert exc_info.value.__cause__ is original
@@ -46,7 +47,7 @@ class TestRunTool:
 class TestRunToolRateLimit:
     @pytest.fixture(autouse=True)
     def reset_rate_limiter(self):
-        import src.handler as _handler
+        import mysql_mcp_server.handler as _handler
         _handler.reset_rate_limiter()
         yield
         _handler.reset_rate_limiter()
@@ -59,8 +60,8 @@ class TestRunToolRateLimit:
         assert result == 99
 
     async def test_call_within_rate_limit_passes(self):
-        import src.handler as _handler
-        from src.rate_limiter import RateLimiter
+        import mysql_mcp_server.handler as _handler
+        from mysql_mcp_server.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=5, window=60.0))
 
         async def _coro():
@@ -70,20 +71,20 @@ class TestRunToolRateLimit:
         assert result == "ok"
 
     async def test_call_over_rate_limit_raises_runtime_error(self):
-        import src.handler as _handler
-        from src.rate_limiter import RateLimiter
+        import mysql_mcp_server.handler as _handler
+        from mysql_mcp_server.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         async def _coro():
             return "ok"
 
         await run_tool("op", _coro(), _log)  # first: ok
-        with pytest.raises(RuntimeError, match="Rate limit exceeded"):
+        with pytest.raises(ToolError, match="Rate limit exceeded"):
             await run_tool("op", _coro(), _log)  # second: blocked
 
     async def test_coroutine_not_executed_when_rate_limited(self):
-        import src.handler as _handler
-        from src.rate_limiter import RateLimiter
+        import mysql_mcp_server.handler as _handler
+        from mysql_mcp_server.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         executed = []
@@ -93,7 +94,7 @@ class TestRunToolRateLimit:
             return "ok"
 
         await run_tool("op", _coro(), _log)  # first: executes
-        with pytest.raises(RuntimeError, match="Rate limit exceeded"):
+        with pytest.raises(ToolError, match="Rate limit exceeded"):
             await run_tool("op", _coro(), _log)  # second: blocked before body runs
 
         assert len(executed) == 1

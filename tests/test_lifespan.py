@@ -3,8 +3,8 @@
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from src.config import DatabaseConfig
-from src.db.lifespan import AppContext, ConnectionPool
+from mysql_mcp_server.config import DatabaseConfig
+from mysql_mcp_server.db.lifespan import AppContext, ConnectionPool
 
 from .conftest import make_counting_pool
 
@@ -55,7 +55,7 @@ class TestConnectionPoolDoubleCheckedLocking:
 
         side_effect, counter = make_counting_pool()
 
-        with patch("src.db.lifespan.aiomysql.create_pool", side_effect=side_effect):
+        with patch("mysql_mcp_server.db.lifespan.aiomysql.create_pool", side_effect=side_effect):
             results = await asyncio.gather(*[cp.acquire() for _ in range(10)])
 
         assert counter.count == 1, f"Expected 1 pool creation, got {counter.count}"
@@ -82,7 +82,7 @@ class TestConnectionPoolInitCommand:
             captured.update(kwargs)
             return await side_effect(**kwargs)
 
-        with patch("src.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect):
+        with patch("mysql_mcp_server.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect):
             await cp.acquire()
 
         assert captured.get("init_command") == "SET SESSION TRANSACTION READ ONLY"
@@ -102,7 +102,7 @@ class TestConnectionPoolInitCommand:
             captured.update(kwargs)
             return await side_effect(**kwargs)
 
-        with patch("src.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect):
+        with patch("mysql_mcp_server.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect):
             await cp.acquire()
 
         assert captured.get("init_command") == "SET SESSION TRANSACTION READ ONLY"
@@ -128,7 +128,7 @@ class TestConnectionPoolInitCommand:
         mock_ssl_ctx = MagicMock()
         with (
             patch("ssl.create_default_context", return_value=mock_ssl_ctx) as mock_create_ctx,
-            patch("src.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect),
+            patch("mysql_mcp_server.db.lifespan.aiomysql.create_pool", side_effect=capturing_side_effect),
         ):
             await cp.acquire()
 

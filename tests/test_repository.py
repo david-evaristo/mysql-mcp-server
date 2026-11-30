@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 import aiomysql
 import pytest
 
-from src.db.exceptions import DatabaseError
-from src.db.repository import QueryRepository, SchemaRepository, TableCache
+from mysql_mcp_server.db.exceptions import DatabaseError
+from mysql_mcp_server.db.repository import QueryRepository, SchemaRepository, TableCache
 from tests.conftest import make_pool
 
 
@@ -280,7 +280,7 @@ class TestExecuteQuery:
         """A timeout is raised as ``QueryTimeoutError``."""
         from unittest.mock import patch
 
-        from src.db.exceptions import QueryTimeoutError
+        from mysql_mcp_server.db.exceptions import QueryTimeoutError
 
         pool, _, _ = make_pool(rows=[])
         repo = QueryRepository(pool, max_rows=500, query_timeout=5)
@@ -291,7 +291,7 @@ class TestExecuteQuery:
             raise TimeoutError
 
         with (
-            patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
+            patch("mysql_mcp_server.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
             pytest.raises(QueryTimeoutError, match="exceeded the time limit"),
         ):
             await repo.execute_query("SELECT 1")
@@ -310,7 +310,7 @@ class TestExecuteQuery:
             raise TimeoutError
 
         with (
-            patch("src.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
+            patch("mysql_mcp_server.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
             pytest.raises(TimeoutError),
         ):
             await repo.execute_query("SELECT 1")

@@ -10,9 +10,9 @@ import pytest
 import pytest_asyncio
 from dotenv import load_dotenv
 
-from src.config import DatabaseConfig
-from src.db.repository import QueryRepository, SchemaRepository
-from src.db.secure_repository import SecureQueryRepository
+from mysql_mcp_server.config import DatabaseConfig
+from mysql_mcp_server.db.repository import QueryRepository, SchemaRepository
+from mysql_mcp_server.db.secure_repository import SecureQueryRepository
 
 load_dotenv(Path(__file__).parents[2] / ".env")
 

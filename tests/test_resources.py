@@ -6,12 +6,12 @@ def _build_registered_handlers():
     """Register resources on a fake MCP and return {uri: handler}."""
     from fastmcp import FastMCP
 
-    from src.resources.mysql import register_resources
+    from mysql_mcp_server.resources.mysql import register_resources
 
     registered = {}
     mcp = MagicMock(spec=FastMCP)
 
-    def fake_resource(uri):
+    def fake_resource(uri, **_kwargs):
         def decorator(fn):
             registered[uri] = fn
             return fn
@@ -30,8 +30,8 @@ class TestResourceDatabases:
         ctx = MagicMock()
         dbs = ["db1", "db2", "db3"]
 
-        with patch("src.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
+        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
             result = await _HANDLERS["schema://databases"](ctx)
 
         assert "Databases available" in result
@@ -43,8 +43,8 @@ class TestResourceDatabases:
         ctx = MagicMock()
         dbs = ["alpha", "beta"]
 
-        with patch("src.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
+        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
             result = await _HANDLERS["schema://databases"](ctx)
 
         lines = result.splitlines()
@@ -62,8 +62,8 @@ class TestResourceTables:
             {"table_name": "orders", "approx_rows": None, "size_mb": None},
         ]
 
-        with patch("src.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
+        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
             result = await _HANDLERS["schema://{database}/tables"](database="mydb", ctx=ctx)
 
         assert "mydb" in result
@@ -75,8 +75,8 @@ class TestResourceTables:
         ctx = MagicMock()
         tables = [{"table_name": "events", "approx_rows": None, "size_mb": None}]
 
-        with patch("src.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("src.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
+        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
             result = await _HANDLERS["schema://{database}/tables"](database="db", ctx=ctx)
 
         assert "events" in result
@@ -91,3 +91,26 @@ class TestResourceTables:
             await _HANDLERS["schema://{database}/tables"](database="db;drop--tables", ctx=ctx)
 
         assert "db;drop--tables" not in str(exc_info.value)
+
+
+class TestResourceTableDetails:
+    async def test_describes_table_as_plain_text(self):
+        ctx = MagicMock()
+        info = {
+            "columns": [
+                {"COLUMN_NAME": "id", "COLUMN_TYPE": "bigint", "IS_NULLABLE": "NO", "COLUMN_KEY": "PRI"},
+                {"COLUMN_NAME": "email", "COLUMN_TYPE": "varchar(255)", "IS_NULLABLE": "YES", "COLUMN_KEY": ""},
+            ],
+            "indexes": [{"INDEX_NAME": "PRIMARY", "COLUMN_NAME": "id"}],
+        }
+
+        with (
+            patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=info)),
+        ):
+            result = await _HANDLERS["schema://{database}/{table}"](database="mydb", table="users", ctx=ctx)
+
+        assert "mydb.users" in result
+        assert "id: bigint NOT NULL [PRI]" in result
+        assert "email: varchar(255) NULL" in result
+        assert "PRIMARY (id)" in result

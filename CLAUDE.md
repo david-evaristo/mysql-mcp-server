@@ -11,13 +11,13 @@ uv pip install -e ".[dev]"
 cp .env.example .env  # fill in real credentials
 
 # Run (stdio — Claude Desktop / Cursor)
-mysql-mcp-server  # or: python -m src.cli
+mysql-mcp-server  # or: python -m mysql_mcp_server.cli
 
 # Run (HTTP)
-MCP_TRANSPORT=http python -m src.server
+MCP_TRANSPORT=http python -m mysql_mcp_server.server
 
 # Inspect available tools interactively
-fastmcp dev src/server.py
+fastmcp dev src/mysql_mcp_server/server.py
 
 # Tests (unit only — no DB required)
 pytest tests/ --ignore=tests/integration
@@ -38,34 +38,34 @@ pytest --cov=src --ignore=tests/integration
 
 | File | Purpose |
 |---|---|
-| `src/cli.py` | stdio transport — `mysql-mcp-server` console script (Claude Desktop, Cursor) |
-| `src/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
+| `src/mysql_mcp_server/cli.py` | stdio transport — `mysql-mcp-server` console script (Claude Desktop, Cursor) |
+| `src/mysql_mcp_server/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
 
-Both import `mcp` from `src/initialization.py`, which is the FastMCP singleton.
+Both import `mcp` from `src/mysql_mcp_server/initialization.py`, which is the FastMCP singleton.
 
 ### Layer overview
 
 ```
-FastMCP tools/resources (src/tools/mysql.py, src/resources/mysql.py)
-    └─ run_tool (src/handler.py)  ← unified error handling
-        └─ SecureQueryRepository (src/db/secure_repository.py)  ← SQL validation decorator
-            └─ QueryRepository / SchemaRepository (src/db/repository.py)  ← aiomysql queries
-                └─ ConnectionPool (src/db/lifespan.py)  ← lazy pool, double-checked locking
+FastMCP tools/resources (src/mysql_mcp_server/tools/mysql.py, src/mysql_mcp_server/resources/mysql.py)
+    └─ run_tool (src/mysql_mcp_server/handler.py)  ← unified error handling
+        └─ SecureQueryRepository (src/mysql_mcp_server/db/secure_repository.py)  ← SQL validation decorator
+            └─ QueryRepository / SchemaRepository (src/mysql_mcp_server/db/repository.py)  ← aiomysql queries
+                └─ ConnectionPool (src/mysql_mcp_server/db/lifespan.py)  ← lazy pool, double-checked locking
 ```
 
-- **`src/initialization.py`** — creates the FastMCP singleton at import time, wires `DatabaseConfig`, lifespan, tools, and resources.
-- **`src/db/lifespan.py`** — `ConnectionPool` (lazy `aiomysql` pool), `AppContext` (repository factory), `IAppContext` Protocol (for mocking in tests).
-- **`src/db/repository.py`** — `SchemaRepository` (metadata: databases/tables/columns/indexes), `QueryRepository` (query execution + `get_table_sample`), `TableCache` (TTL-based per-DB table name cache, 5 min, max 50 DBs).
-- **`src/db/secure_repository.py`** — `SecureQueryRepository` wraps `QueryRepository`. Runs `validate_query` before delegating and validates database/table identifiers against `^[A-Za-z0-9_$]+$`.
-- **`src/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SqlParseValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
-- **`src/config.py`** — `DatabaseConfig` frozen dataclass, read once from env vars. Required: `MYSQL_HOST`, `MYSQL_USER`.
-- **`src/handler.py`** — `run_tool()`: `ValueError` → re-raise as-is; `DatabaseError` → raise `RuntimeError` with generic message.
+- **`src/mysql_mcp_server/initialization.py`** — creates the FastMCP singleton at import time, wires `DatabaseConfig`, lifespan, tools, and resources.
+- **`src/mysql_mcp_server/db/lifespan.py`** — `ConnectionPool` (lazy `aiomysql` pool), `AppContext` (repository factory), `IAppContext` Protocol (for mocking in tests).
+- **`src/mysql_mcp_server/db/repository.py`** — `SchemaRepository` (metadata: databases/tables/columns/indexes), `QueryRepository` (query execution + `get_table_sample`), `TableCache` (TTL-based per-DB table name cache, 5 min, max 50 DBs).
+- **`src/mysql_mcp_server/db/secure_repository.py`** — `SecureQueryRepository` wraps `QueryRepository`. Runs `validate_query` before delegating and validates database/table identifiers against `^[A-Za-z0-9_$]+$`.
+- **`src/mysql_mcp_server/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SqlParseValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
+- **`src/mysql_mcp_server/config.py`** — `DatabaseConfig` frozen dataclass, read once from env vars. Required: `MYSQL_HOST`, `MYSQL_USER`.
+- **`src/mysql_mcp_server/handler.py`** — `run_tool()`: `ValueError` → re-raise as-is; `DatabaseError` → raise `RuntimeError` with generic message.
 
 ### MCP tools vs resources
 
-Tools (`src/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `search_tables`, `get_table_sample`.
+Tools (`src/mysql_mcp_server/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `search_tables`, `get_table_sample`.
 
-Resources (`src/resources/mysql.py`): `schema://databases`, `schema://{database}/tables` — same data as tools but as plain-text MCP resources.
+Resources (`src/mysql_mcp_server/resources/mysql.py`): `schema://databases`, `schema://{database}/tables` — same data as tools but as plain-text MCP resources.
 
 ### Testing
 

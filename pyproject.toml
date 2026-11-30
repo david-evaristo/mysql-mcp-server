@@ -6,10 +6,12 @@ build-backend = "hatchling.build"
 name = "mysql-mcp-server"
 version = "1.1.1"
 description = "Read-only MCP server for querying MySQL via Direct Connection or Teleport Access"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "fastmcp==4.2.6",
     "mcp>=1.30.0",
+    "pydantic>=2.0.0",
     "starlette>=1.10.0",
     "aiomysql==0.3.2",
     "python-dotenv==1.2.4",
@@ -28,13 +30,21 @@ dev = [
 ]
 
 [project.scripts]
-mysql-mcp-server = "src.cli:main"
+mysql-mcp-server = "mysql_mcp_server.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/mysql_mcp_server"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
 ignore_missing_imports = true

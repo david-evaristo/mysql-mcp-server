@@ -11,6 +11,8 @@ import asyncio
 import time
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import aiomysql
@@ -30,9 +32,22 @@ def _column_names(cur) -> list[str]:
     return [d[0] for d in cur.description] if cur.description else []
 
 
+def _serialize_value(value: Any) -> Any:
+    """Convert MySQL driver values into JSON-serializable primitives."""
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if isinstance(value, timedelta):
+        return str(value)
+    if isinstance(value, (bytes, bytearray)):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
 def _to_dicts(rows) -> list[dict]:
-    """Convert driver row objects into plain dicts."""
-    return [dict(r) for r in rows]
+    """Convert driver row objects into plain JSON-safe dicts."""
+    return [{k: _serialize_value(v) for k, v in dict(r).items()} for r in rows]
 
 
 class BaseRepository:
@@ -106,7 +121,10 @@ class SchemaRepository(BaseRepository):
         try:
             async with self._cursor() as cur:
                 # 1. Check whether the database exists
-                await cur.execute("SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s", (database,))
+                await cur.execute(
+                    "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = %s",
+                    (database,),
+                )
                 # noinspection PyUnresolvedReferences
                 if not await cur.fetchone():
                     raise ValueError(f"Database '{database}' not found.")
@@ -331,7 +349,7 @@ class QueryRepository(BaseRepository):
             QueryTimeoutError: The query exceeded the time limit.
             DatabaseError:     The driver failed while executing the query.
         """
-        limit = min(limit, self._max_rows)
+        limit = max(1, min(limit, self._max_rows))
         sql = add_limit(sql, limit + 1)
 
         async def _run() -> tuple:
@@ -381,7 +399,7 @@ class QueryRepository(BaseRepository):
         """
         validate_identifier(database)
         validate_identifier(table)
-        sample_size = min(rows, 20)
+        sample_size = max(1, min(rows, 20))
         valid = await self._table_cache.get_valid_tables(database)
         if table not in valid:
             raise ValueError(f"Table '{database}.{table}' not found.")
