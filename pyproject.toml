@@ -37,7 +37,10 @@ packages = ["src/mysql_mcp_server"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 pythonpath = ["src"]
+markers = ["integration: tests that require a live MySQL connection"]
 
 [tool.ruff]
 line-length = 120

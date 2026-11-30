@@ -11,34 +11,24 @@ import pytest_asyncio
 from dotenv import load_dotenv
 
 from mysql_mcp_server.config import DatabaseConfig
+from mysql_mcp_server.db.lifespan import ConnectionPool
 from mysql_mcp_server.db.repository import QueryRepository, SchemaRepository
 from mysql_mcp_server.db.secure_repository import SecureQueryRepository
-
-load_dotenv(Path(__file__).parents[2] / ".env")
 
 
 @pytest_asyncio.fixture(scope="session")
 async def db_config() -> DatabaseConfig:
     """Load database configuration from the environment (requires a real .env file)."""
+    load_dotenv(Path(__file__).parents[2] / ".env")
     return DatabaseConfig.from_env()
 
 
 @pytest_asyncio.fixture(scope="session")
 async def pool(db_config: DatabaseConfig):
     """Creates real pool. Skips entire session if connection fails."""
+    cp = ConnectionPool(config=db_config)
     try:
-        p = await aiomysql.create_pool(  # type: ignore[misc]
-            host=db_config.host,
-            port=db_config.port,
-            user=db_config.user,
-            db=None,
-            charset="utf8mb4",
-            autocommit=True,
-            minsize=db_config.pool_minsize,
-            maxsize=db_config.pool_maxsize,
-            connect_timeout=db_config.connect_timeout,
-            init_command="SET SESSION TRANSACTION READ ONLY",
-        )
+        p = await cp.acquire()
     except (TimeoutError, OSError, aiomysql.OperationalError) as exc:
         if isinstance(exc, aiomysql.OperationalError):
             err_code = exc.args[0] if exc.args else None
@@ -46,8 +36,7 @@ async def pool(db_config: DatabaseConfig):
                 raise
         pytest.skip(f"MySQL host not reachable — integration tests skipped: {exc}")
     yield p
-    p.close()
-    await p.wait_closed()
+    await cp.close()
 
 
 @pytest_asyncio.fixture(scope="session")

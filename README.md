@@ -277,7 +277,7 @@ cp .env.example .env
 pytest tests/ --ignore=tests/integration
 
 # Run tests with coverage
-pytest --cov=src --ignore=tests/integration
+pytest --cov=mysql_mcp_server --ignore=tests/integration
 
 # Run linter and type checks
 ruff check .

@@ -22,14 +22,14 @@ fastmcp dev src/mysql_mcp_server/server.py
 # Tests (unit only — no DB required)
 pytest tests/ --ignore=tests/integration
 
-# Tests (all, including integration — requires real MySQL)
-pytest
+# Tests (integration only — requires real MySQL / Teleport)
+pytest -m integration
 
 # Single test file
 pytest tests/test_query_guard.py
 
 # With coverage
-pytest --cov=src --ignore=tests/integration
+pytest --cov=mysql_mcp_server --ignore=tests/integration
 ```
 
 ## Architecture
