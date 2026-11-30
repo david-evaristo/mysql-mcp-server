@@ -3,7 +3,7 @@
     "mysql": {
       "command": "uvx",
       "args": [
-        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.0",
+        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1",
         "mysql-mcp-server"
       ],
       "env": {

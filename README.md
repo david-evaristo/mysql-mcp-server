@@ -110,7 +110,7 @@ Edit your `claude_desktop_config.json`:
     "mysql": {
       "command": "uvx",
       "args": [
-        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.0",
+        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1",
         "mysql-mcp-server"
       ],
       "env": {
@@ -143,7 +143,7 @@ claude mcp add mysql -s user \
   --env MYSQL_PORT=3306 \
   --env MYSQL_USER=mcp_readonly \
   --env MYSQL_PASSWORD=secure_password \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.0 mysql-mcp-server
+  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server
 ```
 
 **Option 2 — Teleport Mode:**
@@ -153,7 +153,7 @@ claude mcp add mysql -s user \
   --env MYSQL_HOST=127.0.0.1 \
   --env MYSQL_PORT=54855 \
   --env MYSQL_USER=db-readonly \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.0 mysql-mcp-server
+  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server
 ```
 
 Or add to `~/.claude.json` under `mcpServers`.
@@ -166,7 +166,7 @@ Or add to `~/.claude.json` under `mcpServers`.
 In Cursor Settings > Features > MCP Servers:
 - **Name**: `mysql`
 - **Type**: `command`
-- **Command**: `uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.0 mysql-mcp-server`
+- **Command**: `uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server`
 - Configure environment variables via your `.env` or the client settings interface.
 
 </details>
@@ -286,8 +286,8 @@ fastmcp dev src/server.py
 Releases follow [Semantic Versioning](https://semver.org/):
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.1.1
+git push origin v1.1.1
 ```
 
 ---
