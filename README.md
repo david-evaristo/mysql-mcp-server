@@ -7,6 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![GitHub release](https://img.shields.io/github/v/release/david-evaristo/mysql-mcp-server?include_prereleases&color=orange)](https://github.com/david-evaristo/mysql-mcp-server/releases)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
+[![M8ven Score](https://m8ven.ai/badge/mcp/david-evaristo-mysql-mcp-server-zt9349?v=09c3883d613e0b0fcd48332f3490c681)](https://m8ven.ai/mcp/david-evaristo-mysql-mcp-server-zt9349?s=readme)
 
 **A secure, production-grade, read-only MCP server to query MySQL databases via Direct Connection or Teleport Access.**
 
