@@ -2,8 +2,8 @@
 
 # 🐬 MySQL Model Context Protocol (MCP) Server
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![FastMCP](https://img.shields.io/badge/FastMCP-3.4+-00ADD8.svg)](https://github.com/jlowin/fastmcp)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![FastMCP](https://img.shields.io/badge/FastMCP-4.2+-00ADD8.svg)](https://github.com/jlowin/fastmcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![GitHub release](https://img.shields.io/github/v/release/david-evaristo/mysql-mcp-server?include_prereleases&color=orange)](https://github.com/david-evaristo/mysql-mcp-server/releases)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
@@ -110,7 +110,7 @@ Edit your `claude_desktop_config.json`:
     "mysql": {
       "command": "uvx",
       "args": [
-        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1",
+        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.2.0",
         "mysql-mcp-server"
       ],
       "env": {
@@ -143,7 +143,7 @@ claude mcp add mysql -s user \
   --env MYSQL_PORT=3306 \
   --env MYSQL_USER=mcp_readonly \
   --env MYSQL_PASSWORD=secure_password \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server
+  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.2.0 mysql-mcp-server
 ```
 
 **Option 2 — Teleport Mode:**
@@ -153,7 +153,7 @@ claude mcp add mysql -s user \
   --env MYSQL_HOST=127.0.0.1 \
   --env MYSQL_PORT=54855 \
   --env MYSQL_USER=db-readonly \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server
+  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.2.0 mysql-mcp-server
 ```
 
 Or add to `~/.claude.json` under `mcpServers`.
@@ -166,7 +166,7 @@ Or add to `~/.claude.json` under `mcpServers`.
 In Cursor Settings > Features > MCP Servers:
 - **Name**: `mysql`
 - **Type**: `command`
-- **Command**: `uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.1.1 mysql-mcp-server`
+- **Command**: `uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.2.0 mysql-mcp-server`
 - Configure environment variables via your `.env` or the client settings interface.
 
 </details>
@@ -204,9 +204,15 @@ claude mcp add mysql --transport http http://127.0.0.1:8000
 
 ### MCP Resources
 
-Exposes database metadata as navigable MCP resources:
+Exposes database metadata as navigable plain-text MCP resources:
 - `schema://databases` — Lists all accessible database names.
 - `schema://{database}/tables` — Lists all table definitions in the specified database.
+- `schema://{database}/{table}` — Describes columns and indexes of a specific table.
+
+### MCP Prompts
+
+- `explore_database` — Guides step-by-step discovery of databases, tables, columns, and sample rows.
+- `write_safe_query` — Guides building a single read-only `SELECT` query for a given goal.
 
 ---
 
@@ -286,8 +292,8 @@ fastmcp dev src/mysql_mcp_server/server.py
 Releases follow [Semantic Versioning](https://semver.org/):
 
 ```bash
-git tag v1.1.1
-git push origin v1.1.1
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 ---
