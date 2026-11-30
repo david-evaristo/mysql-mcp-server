@@ -19,9 +19,12 @@ def _build_tool_registry():
     registry = {}
 
     class MockMCP:
-        def tool(self, fn):
-            registry[fn.__name__] = fn
-            return fn
+        def tool(self, fn=None, **_kwargs):
+            def decorator(target):
+                registry[target.__name__] = target
+                return target
+
+            return decorator(fn) if fn is not None else decorator
 
     register_tools(MockMCP())
     return registry
@@ -102,3 +105,23 @@ class TestGetTableSampleAudit:
             database="mydb",
             status="error",
         )
+
+
+class TestToolAnnotations:
+    async def test_all_tools_declare_explicit_read_only_annotations(self):
+        """Every registered MCP tool must declare all four boolean MCP annotation hints."""
+        from fastmcp import FastMCP
+
+        from src.tools.mysql import register_tools
+
+        server = FastMCP("test-mysql-mcp")
+        register_tools(server)
+        registered_tools = await server.list_tools()
+
+        assert len(registered_tools) == 6
+        for tool in registered_tools:
+            assert tool.annotations is not None, f"{tool.name} missing annotations"
+            assert tool.annotations.readOnlyHint is True, f"{tool.name} readOnlyHint"
+            assert tool.annotations.destructiveHint is False, f"{tool.name} destructiveHint"
+            assert tool.annotations.idempotentHint is True, f"{tool.name} idempotentHint"
+            assert tool.annotations.openWorldHint is False, f"{tool.name} openWorldHint"

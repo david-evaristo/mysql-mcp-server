@@ -6,17 +6,25 @@ Tools delegate all logic to repositories — they do not know about aiomysql.
 from typing import Any
 
 from fastmcp import Context, FastMCP
+from mcp.types import ToolAnnotations
 
 from src import audit
 from src.db import get_query_repo, get_schema_repo
 from src.handler import run_tool
 from src.logging_config import logger
 
+_READ_ONLY_ANNOTATIONS = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
+)
+
 
 def register_tools(mcp: FastMCP) -> None:
     """Registers all tools on the provided MCP server."""
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def list_databases(ctx: Context) -> list[str]:
         """
         Lists all databases available in the MySQL cluster.
@@ -25,7 +33,7 @@ def register_tools(mcp: FastMCP) -> None:
         repo = await get_schema_repo(ctx)
         return await run_tool("list_databases", repo.list_databases(), logger)
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def list_tables(database: str, ctx: Context) -> list[dict]:
         """
         Lists all tables in a specific database with basic information.
@@ -37,7 +45,7 @@ def register_tools(mcp: FastMCP) -> None:
         repo = await get_schema_repo(ctx)
         return await run_tool("list_tables", repo.list_tables(database), logger)
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def describe_table(database: str, table: str, ctx: Context) -> dict:
         """
         Returns the full structure of a table: columns, types, indexes, and constraints.
@@ -50,7 +58,7 @@ def register_tools(mcp: FastMCP) -> None:
         repo = await get_schema_repo(ctx)
         return await run_tool("describe_table", repo.describe_table(database, table), logger)
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def execute_query(
         sql: str,
         ctx: Context,
@@ -76,7 +84,7 @@ def register_tools(mcp: FastMCP) -> None:
         finally:
             audit.log_query_event(tool="execute_query", sql=sql, database=database, status=status)
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def search_tables(
         pattern: str,
         ctx: Context,
@@ -93,7 +101,7 @@ def register_tools(mcp: FastMCP) -> None:
         repo = await get_schema_repo(ctx)
         return await run_tool("search_tables", repo.search_tables(pattern, database), logger)
 
-    @mcp.tool
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
     async def get_table_sample(
         database: str,
         table: str,
