@@ -8,6 +8,7 @@ QueryRepository  — query execution and data sampling.
 Tools depend on these classes, not on the aiomysql driver directly.
 """
 import asyncio
+import json
 import time
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -425,4 +426,59 @@ class QueryRepository(BaseRepository):
             "table": table,
             "columns": col_names,
             "sample_rows": _to_dicts(data),
+        }
+
+    async def explain_query(
+        self,
+        sql: str,
+        database: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Return the MySQL JSON execution plan for a read-only SELECT query.
+
+        Args:
+            sql:      SELECT statement (already validated by the caller).
+            database: Optional default database for the query.
+
+        Returns:
+            ``{"database", "query", "plan"}``.
+
+        Raises:
+            QueryTimeoutError: The EXPLAIN exceeded the time limit.
+            DatabaseError:     The driver failed while executing EXPLAIN.
+        """
+        clean_sql = sql.strip().rstrip(";").strip()
+        explain_sql = f"EXPLAIN FORMAT=JSON {clean_sql}"
+
+        async def _run() -> dict[str, Any] | None:
+            """Run EXPLAIN FORMAT=JSON on a pooled connection and return the row."""
+            async with self._pool.acquire() as conn:
+                if database:
+                    await conn.select_db(database)
+                async with conn.cursor(aiomysql.DictCursor) as cur:
+                    await cur.execute(explain_sql)
+                    return await cur.fetchone()  # type: ignore[misc]
+
+        try:
+            row = await asyncio.wait_for(_run(), timeout=self._query_timeout)
+        except TimeoutError as exc:
+            raise QueryTimeoutError(f"Explain query exceeded the time limit of {self._query_timeout}s.") from exc
+        except aiomysql.Error as exc:
+            raise DatabaseError("Explain query failed.") from exc
+
+        raw_plan: Any = next(iter(row.values()), None) if row else None
+        if isinstance(raw_plan, (bytes, bytearray)):
+            raw_plan = raw_plan.decode("utf-8", errors="replace")
+        if isinstance(raw_plan, str):
+            try:
+                plan: Any = json.loads(raw_plan)
+            except json.JSONDecodeError:
+                plan = raw_plan
+        else:
+            plan = raw_plan
+
+        return {
+            "database": database,
+            "query": clean_sql,
+            "plan": plan,
         }

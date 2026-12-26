@@ -117,3 +117,34 @@ class TestGetTableSampleIntegration:
             await query_repo.get_table_sample(
                 first_database, "__ghost_table_xyzzy__", rows=1
             )
+
+
+class TestExplainQueryIntegration:
+    async def test_returns_json_plan_for_select(
+        self,
+        query_repo: SecureQueryRepository,
+        first_database: str,
+        first_table: str,
+    ):
+        sql = f"SELECT * FROM `{first_table}`"
+        result = await query_repo.explain_query(sql, database=first_database)
+
+        assert result["database"] == first_database
+        assert result["query"] == sql
+        assert isinstance(result["plan"], dict)
+        assert "query_block" in result["plan"]
+
+    async def test_trailing_semicolon_handled(
+        self, query_repo: SecureQueryRepository
+    ):
+        result = await query_repo.explain_query("SELECT 1;")
+
+        assert result["query"] == "SELECT 1"
+        assert isinstance(result["plan"], dict)
+        assert "query_block" in result["plan"]
+
+    async def test_write_query_blocked_before_db(
+        self, query_repo: SecureQueryRepository
+    ):
+        with pytest.raises(ValueError, match="write operation"):
+            await query_repo.explain_query("DROP TABLE users")

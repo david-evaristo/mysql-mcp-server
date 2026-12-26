@@ -14,6 +14,9 @@ def _make_inner():
     inner.get_table_sample = AsyncMock(
         return_value={"database": "db", "table": "t", "columns": [], "sample_rows": []}
     )
+    inner.explain_query = AsyncMock(
+        return_value={"database": None, "query": "SELECT 1", "plan": {"query_block": {"select_id": 1}}}
+    )
     return inner
 
 
@@ -132,3 +135,59 @@ class TestIdentifierErrorLeakPrevention:
             await repo.get_table_sample("db", "t' OR '1'='1")
 
         assert "t' OR '1'='1" not in str(exc_info.value)
+
+
+class TestSecureExplainQuery:
+    async def test_valid_select_delegates_to_inner(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        await repo.explain_query("SELECT 1", database="mydb")
+
+        inner.explain_query.assert_called_once_with("SELECT 1", "mydb")
+
+    async def test_write_keyword_raises_before_calling_inner(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        with pytest.raises(ValueError, match="write operation"):
+            await repo.explain_query("DELETE FROM users")
+
+        inner.explain_query.assert_not_called()
+
+    async def test_non_select_raises_before_calling_inner(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        with pytest.raises(ValueError, match="unparseable SQL syntax"):
+            await repo.explain_query("SHOW TABLES")
+
+        inner.explain_query.assert_not_called()
+
+    async def test_nested_explain_prefix_raises_before_calling_inner(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        with pytest.raises(ValueError, match="unparseable SQL syntax"):
+            await repo.explain_query("EXPLAIN SELECT 1")
+
+        inner.explain_query.assert_not_called()
+
+    async def test_multiple_statements_raises_before_calling_inner(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        with pytest.raises(ValueError, match="Multiple statements"):
+            await repo.explain_query("SELECT 1; SELECT 2")
+
+        inner.explain_query.assert_not_called()
+
+    async def test_invalid_database_identifier_raises_without_echoing(self):
+        inner = _make_inner()
+        repo = SecureQueryRepository(inner)
+
+        with pytest.raises(ValueError, match="Invalid identifier") as exc_info:
+            await repo.explain_query("SELECT 1", database="db;drop")
+
+        assert "db;drop" not in str(exc_info.value)
+        inner.explain_query.assert_not_called()

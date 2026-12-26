@@ -372,3 +372,77 @@ class TestGetTableSample:
 
         sql_called = cur.execute.call_args[0][0]
         assert "LIMIT 20" in sql_called
+
+
+class TestExplainQuery:
+    """``explain_query`` executes EXPLAIN FORMAT=JSON for a validated SELECT query."""
+
+    async def test_returns_parsed_json_plan(self):
+        """A valid SELECT returns the parsed JSON execution plan."""
+        plan_json = '{"query_block": {"select_id": 1, "cost_info": {"query_cost": "0.35"}}}'
+        rows = [{"EXPLAIN": plan_json}]
+        pool, _, cur = make_pool(rows=rows)
+        cur.fetchone = AsyncMock(return_value=rows[0])
+        repo = QueryRepository(pool, max_rows=500, query_timeout=30)
+
+        result = await repo.explain_query("SELECT id FROM users WHERE id = 1")
+
+        sql_called = cur.execute.call_args[0][0]
+        assert sql_called == "EXPLAIN FORMAT=JSON SELECT id FROM users WHERE id = 1"
+        assert result == {
+            "database": None,
+            "query": "SELECT id FROM users WHERE id = 1",
+            "plan": {"query_block": {"select_id": 1, "cost_info": {"query_cost": "0.35"}}},
+        }
+
+    async def test_database_calls_select_db(self):
+        """Passing a database selects it on the connection before EXPLAIN."""
+        rows = [{"EXPLAIN": '{"query_block": {"select_id": 1}}'}]
+        pool, conn, cur = make_pool(rows=rows)
+        cur.fetchone = AsyncMock(return_value=rows[0])
+        repo = QueryRepository(pool, max_rows=500, query_timeout=30)
+
+        result = await repo.explain_query("SELECT 1", database="mydb")
+
+        conn.select_db.assert_called_once_with("mydb")
+        assert result["database"] == "mydb"
+
+    async def test_strips_trailing_semicolon(self):
+        """Trailing semicolons and whitespace are stripped before prefixing EXPLAIN FORMAT=JSON."""
+        rows = [{"EXPLAIN": '{"query_block": {"select_id": 1}}'}]
+        pool, _, cur = make_pool(rows=rows)
+        cur.fetchone = AsyncMock(return_value=rows[0])
+        repo = QueryRepository(pool, max_rows=500, query_timeout=30)
+
+        result = await repo.explain_query("  SELECT 1;  ")
+
+        sql_called = cur.execute.call_args[0][0]
+        assert sql_called == "EXPLAIN FORMAT=JSON SELECT 1"
+        assert result["query"] == "SELECT 1"
+
+    async def test_timeout_raises_query_timeout_error(self):
+        """A timeout during EXPLAIN raises ``QueryTimeoutError``."""
+        from unittest.mock import patch
+
+        from mysql_mcp_server.db.exceptions import QueryTimeoutError
+
+        pool, _, _ = make_pool(rows=[])
+        repo = QueryRepository(pool, max_rows=500, query_timeout=5)
+
+        async def fake_wait_for(coro, **_):
+            coro.close()
+            raise TimeoutError
+
+        with (
+            patch("mysql_mcp_server.db.repository.asyncio.wait_for", side_effect=fake_wait_for),
+            pytest.raises(QueryTimeoutError, match="exceeded the time limit"),
+        ):
+            await repo.explain_query("SELECT 1")
+
+    async def test_aiomysql_error_raises_database_error(self):
+        """Driver errors during EXPLAIN are wrapped in ``DatabaseError``."""
+        pool, _, _ = make_pool(error=aiomysql.Error("syntax error"))
+        repo = QueryRepository(pool, max_rows=500, query_timeout=30)
+
+        with pytest.raises(DatabaseError, match="Explain query failed"):
+            await repo.explain_query("SELECT 1")

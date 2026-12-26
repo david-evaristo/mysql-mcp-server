@@ -52,3 +52,14 @@ class SecureQueryRepository:
         validate_identifier(database)
         validate_identifier(table)
         return await self._inner.get_table_sample(database, table, rows)
+
+    async def explain_query(
+        self,
+        sql: str,
+        database: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate the SELECT statement and optional database identifier before explaining."""
+        validate_query(sql, self._validators)
+        if database is not None:
+            validate_identifier(database)
+        return await self._inner.explain_query(sql, database)

@@ -149,3 +149,28 @@ def register_tools(mcp: FastMCP) -> None:
             sql=sql_repr,
             database=database,
         )
+
+    @mcp.tool(annotations=_READ_ONLY_ANNOTATIONS)
+    async def explain_query(
+        sql: Annotated[str, Field(description="SELECT query to analyze (do not include EXPLAIN prefix).")],
+        ctx: Context,
+        database: Annotated[str | None, Field(description="Optional default database for the query.")] = None,
+    ) -> dict[str, Any]:
+        """
+        Return the MySQL execution plan (EXPLAIN FORMAT=JSON) for a read-only SELECT query.
+
+        Use this tool before running heavy queries on large tables to inspect index usage,
+        estimated rows scanned, and query cost.
+
+        Args:
+            sql:      SELECT query only (without the EXPLAIN keyword).
+            ctx:      Injected FastMCP request context.
+            database: (optional) Default database for the query.
+        """
+        repo = await get_query_repo(ctx)
+        return await _run_audited_query(
+            "explain_query",
+            repo.explain_query(sql, database),
+            sql=sql,
+            database=database,
+        )

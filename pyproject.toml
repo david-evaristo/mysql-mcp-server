@@ -16,12 +16,12 @@ dependencies = [
     "aiomysql==0.3.2",
     "python-dotenv==1.2.4",
     "sqlparse==0.6.1", # pinned: statement classification impacts security — re-run tests on upgrade
-    "pytest==9.1.1",
-    "pytest-asyncio==1.4.0",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "pytest==9.1.1",
+    "pytest-asyncio==1.4.0",
     "pytest-cov==7.1.0",
     "ruff==0.16.0",
     "mypy==2.3.0",

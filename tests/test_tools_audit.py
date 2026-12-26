@@ -116,6 +116,41 @@ class TestGetTableSampleAudit:
         )
 
 
+class TestExplainQueryAudit:
+    async def test_explain_query_calls_audit_on_success(self, tools):
+        """Audit fires once with correct args when explain_query succeeds."""
+        sql = "SELECT id FROM users WHERE id = 1"
+        database = "mydb"
+        fake_result = {"database": database, "query": sql, "plan": {"query_block": {"select_id": 1}}}
+        ctx = MagicMock()
+
+        with patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
+             patch.object(audit, "log_query_event") as mock_audit:
+            result = await tools["explain_query"](sql=sql, ctx=ctx, database=database)
+
+        assert result == fake_result
+        mock_audit.assert_called_once_with(
+            tool="explain_query", sql=sql, database=database, status="success"
+        )
+
+    async def test_explain_query_audit_fires_with_error_status_on_validation_error(self, tools):
+        """Audit fires with status='error' when run_tool raises ValueError."""
+        ctx = MagicMock()
+
+        with (
+            patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
+            patch.object(audit, "log_query_event") as mock_audit,
+            pytest.raises(ValueError, match="blocked"),
+        ):
+            await tools["explain_query"](sql="DROP TABLE x", ctx=ctx, database="mydb")
+
+        mock_audit.assert_called_once_with(
+            tool="explain_query", sql="DROP TABLE x", database="mydb", status="error"
+        )
+
+
 class TestToolAnnotations:
     async def test_all_tools_declare_explicit_read_only_annotations(self):
         """Every registered MCP tool must declare all four boolean MCP annotation hints."""
@@ -127,7 +162,7 @@ class TestToolAnnotations:
         register_tools(server)
         registered_tools = await server.list_tools()
 
-        assert len(registered_tools) == 6
+        assert len(registered_tools) == 7
         for tool in registered_tools:
             assert tool.annotations is not None, f"{tool.name} missing annotations"
             assert tool.annotations.read_only_hint is True, f"{tool.name} read_only_hint"

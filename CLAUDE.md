@@ -63,7 +63,7 @@ FastMCP tools/resources (src/mysql_mcp_server/tools/mysql.py, src/mysql_mcp_serv
 
 ### MCP tools vs resources
 
-Tools (`src/mysql_mcp_server/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `search_tables`, `get_table_sample`.
+Tools (`src/mysql_mcp_server/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `explain_query`, `search_tables`, `get_table_sample`.
 
 Resources (`src/mysql_mcp_server/resources/mysql.py`): `schema://databases`, `schema://{database}/tables` — same data as tools but as plain-text MCP resources.
 

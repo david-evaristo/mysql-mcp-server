@@ -82,11 +82,8 @@ flowchart LR
 -- Create read-only user
 CREATE USER 'mcp_readonly'@'%' IDENTIFIED BY 'secure_password';
 
--- Grant SELECT on target databases
+-- Grant SELECT on target databases (MySQL exposes information_schema metadata automatically for granted databases)
 GRANT SELECT ON `my_database`.* TO 'mcp_readonly'@'%';
-
--- Allow reading information_schema (required for list_tables / describe_table)
-GRANT SELECT ON information_schema.* TO 'mcp_readonly'@'%';
 
 FLUSH PRIVILEGES;
 ```
@@ -199,6 +196,7 @@ claude mcp add mysql --transport http http://127.0.0.1:8000
 | `list_tables` | `database: str` | Lists tables with size (MB) and estimated row counts. |
 | `describe_table` | `database: str, table: str` | Returns columns, data types, indexes, and constraints. |
 | `execute_query` | `sql: str, database?: str, limit?: int` | Safely executes a read-only `SELECT` query with automatic `LIMIT`. |
+| `explain_query` | `sql: str, database?: str` | Returns the MySQL `EXPLAIN FORMAT=JSON` execution plan for a read-only `SELECT` query. |
 | `search_tables` | `pattern: str, database?: str` | Searches for tables matching a `LIKE` pattern across the cluster or in one DB. |
 | `get_table_sample` | `database: str, table: str, rows?: int` | Returns a sample of rows to inspect data shape without manual SQL. |
 
