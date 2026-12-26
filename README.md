@@ -5,6 +5,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![FastMCP](https://img.shields.io/badge/FastMCP-4.2+-00ADD8.svg)](https://github.com/jlowin/fastmcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![PyPI version](https://img.shields.io/pypi/v/mysql-teleport-mcp.svg?color=blue)](https://pypi.org/project/mysql-teleport-mcp/)
 [![GitHub release](https://img.shields.io/github/v/release/david-evaristo/mysql-mcp-server?include_prereleases&color=orange)](https://github.com/david-evaristo/mysql-mcp-server/releases)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 [![M8ven Score](https://m8ven.ai/badge/mcp/david-evaristo/mysql-mcp-server)](https://m8ven.ai/mcp/david-evaristo/mysql-mcp-server?s=readme)
@@ -106,10 +107,7 @@ Edit your `claude_desktop_config.json`:
   "mcpServers": {
     "mysql": {
       "command": "uvx",
-      "args": [
-        "--from", "git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.3.0",
-        "mysql-mcp-server"
-      ],
+      "args": ["mysql-teleport-mcp"],
       "env": {
         "MYSQL_CONNECTION_MODE": "direct",
         "MYSQL_HOST": "mysql.example.com",
@@ -140,7 +138,7 @@ claude mcp add mysql -s user \
   --env MYSQL_PORT=3306 \
   --env MYSQL_USER=mcp_readonly \
   --env MYSQL_PASSWORD=secure_password \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.3.0 mysql-mcp-server
+  -- uvx mysql-teleport-mcp
 ```
 
 **Option 2 — Teleport Mode:**
@@ -150,7 +148,7 @@ claude mcp add mysql -s user \
   --env MYSQL_HOST=127.0.0.1 \
   --env MYSQL_PORT=54855 \
   --env MYSQL_USER=db-readonly \
-  -- uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.3.0 mysql-mcp-server
+  -- uvx mysql-teleport-mcp
 ```
 
 Or add to `~/.claude.json` under `mcpServers`.
@@ -163,7 +161,7 @@ Or add to `~/.claude.json` under `mcpServers`.
 In Cursor Settings > Features > MCP Servers:
 - **Name**: `mysql`
 - **Type**: `command`
-- **Command**: `uvx --from git+https://github.com/david-evaristo/mysql-mcp-server.git@v1.3.0 mysql-mcp-server`
+- **Command**: `uvx mysql-teleport-mcp`
 - Configure environment variables via your `.env` or the client settings interface.
 
 </details>
@@ -287,11 +285,11 @@ fastmcp dev src/mysql_mcp_server/server.py
 
 ### Releasing
 
-Releases follow [Semantic Versioning](https://semver.org/):
+Releases follow [Semantic Versioning](https://semver.org/). Publishing a GitHub Release automatically builds, tests, and publishes `mysql-teleport-mcp` to PyPI via Trusted Publishing:
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
 ---
