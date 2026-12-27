@@ -3,7 +3,7 @@ import json
 import logging
 from unittest.mock import patch
 
-from mysql_mcp_server.audit import AUDIT_LOGGER_NAME, log_query_event
+from mysql_readonly_dba_mcp.audit import AUDIT_LOGGER_NAME, log_query_event
 
 
 class TestLogQueryEventFields:

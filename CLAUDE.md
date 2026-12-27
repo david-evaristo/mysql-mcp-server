@@ -11,16 +11,16 @@ uv pip install -e ".[dev]"
 cp .env.example .env  # fill in real credentials
 
 # Run (stdio — Claude Desktop / Cursor)
-mysql-mcp-server  # or: python -m mysql_mcp_server.cli
+mysql-readonly-dba-mcp  # or: python -m mysql_readonly_dba_mcp.cli
 
 # Run (HTTP)
-MCP_TRANSPORT=http python -m mysql_mcp_server.server
+MCP_TRANSPORT=http python -m mysql_readonly_dba_mcp.server
 
 # Inspect available tools interactively
-fastmcp dev src/mysql_mcp_server/server.py
+fastmcp dev src/mysql_readonly_dba_mcp/server.py
 
-# Tests (unit only — no DB required)
-pytest tests/ --ignore=tests/integration
+# Tests (unit only by default via addopts = "-m 'not integration'" — no DB required)
+pytest
 
 # Tests (integration only — requires real MySQL / Teleport)
 pytest -m integration
@@ -29,7 +29,7 @@ pytest -m integration
 pytest tests/test_query_guard.py
 
 # With coverage
-pytest --cov=mysql_mcp_server --ignore=tests/integration
+pytest --cov=mysql_readonly_dba_mcp --ignore=tests/integration
 ```
 
 ## Architecture
@@ -38,34 +38,34 @@ pytest --cov=mysql_mcp_server --ignore=tests/integration
 
 | File | Purpose |
 |---|---|
-| `src/mysql_mcp_server/cli.py` | stdio transport — `mysql-mcp-server` console script (Claude Desktop, Cursor) |
-| `src/mysql_mcp_server/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
+| `src/mysql_readonly_dba_mcp/cli.py` | stdio transport — `mysql-readonly-dba-mcp` console script (alias: `mysql-mcp-server`) |
+| `src/mysql_readonly_dba_mcp/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
 
-Both import `mcp` from `src/mysql_mcp_server/initialization.py`, which is the FastMCP singleton.
+Both import `mcp` from `src/mysql_readonly_dba_mcp/initialization.py`, which is the FastMCP singleton.
 
 ### Layer overview
 
 ```
-FastMCP tools/resources (src/mysql_mcp_server/tools/mysql.py, src/mysql_mcp_server/resources/mysql.py)
-    └─ run_tool (src/mysql_mcp_server/handler.py)  ← unified error handling
-        └─ SecureQueryRepository (src/mysql_mcp_server/db/secure_repository.py)  ← SQL validation decorator
-            └─ QueryRepository / SchemaRepository (src/mysql_mcp_server/db/repository.py)  ← aiomysql queries
-                └─ ConnectionPool (src/mysql_mcp_server/db/lifespan.py)  ← lazy pool, double-checked locking
+FastMCP tools/resources (src/mysql_readonly_dba_mcp/tools/mysql.py, src/mysql_readonly_dba_mcp/resources/mysql.py)
+    └─ run_tool (src/mysql_readonly_dba_mcp/handler.py)  ← unified error handling
+        └─ SecureQueryRepository (src/mysql_readonly_dba_mcp/db/secure_repository.py)  ← SQL validation decorator
+            └─ QueryRepository / SchemaRepository (src/mysql_readonly_dba_mcp/db/repository.py)  ← aiomysql queries
+                └─ ConnectionPool (src/mysql_readonly_dba_mcp/db/lifespan.py)  ← lazy pool, double-checked locking
 ```
 
-- **`src/mysql_mcp_server/initialization.py`** — creates the FastMCP singleton at import time, wires `DatabaseConfig`, lifespan, tools, and resources.
-- **`src/mysql_mcp_server/db/lifespan.py`** — `ConnectionPool` (lazy `aiomysql` pool), `AppContext` (repository factory), `IAppContext` Protocol (for mocking in tests).
-- **`src/mysql_mcp_server/db/repository.py`** — `SchemaRepository` (metadata: databases/tables/columns/indexes), `QueryRepository` (query execution + `get_table_sample`), `TableCache` (TTL-based per-DB table name cache, 5 min, max 50 DBs).
-- **`src/mysql_mcp_server/db/secure_repository.py`** — `SecureQueryRepository` wraps `QueryRepository`. Runs `validate_query` before delegating and validates database/table identifiers against `^[A-Za-z0-9_$]+$`.
-- **`src/mysql_mcp_server/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SqlParseValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
-- **`src/mysql_mcp_server/config.py`** — `DatabaseConfig` frozen dataclass, read once from env vars. Required: `MYSQL_HOST`, `MYSQL_USER`.
-- **`src/mysql_mcp_server/handler.py`** — `run_tool()`: `ValueError` → re-raise as-is; `DatabaseError` → raise `RuntimeError` with generic message.
+- **`src/mysql_readonly_dba_mcp/initialization.py`** — creates the FastMCP singleton at import time, wires `DatabaseConfig`, lifespan, tools, and resources.
+- **`src/mysql_readonly_dba_mcp/db/lifespan.py`** — `ConnectionPool` (lazy `aiomysql` pool), `AppContext` (repository factory), `IAppContext` Protocol (for mocking in tests).
+- **`src/mysql_readonly_dba_mcp/db/repository.py`** — `SchemaRepository` (metadata: databases/tables/columns/indexes), `QueryRepository` (query execution + `get_table_sample`), `TableCache` (TTL-based per-DB table name cache, 5 min, max 50 DBs).
+- **`src/mysql_readonly_dba_mcp/db/secure_repository.py`** — `SecureQueryRepository` wraps `QueryRepository`. Runs `validate_query` before delegating and validates database/table identifiers against `^[A-Za-z0-9_$]+$`.
+- **`src/mysql_readonly_dba_mcp/db/query_guard.py`** — Two validators: `WriteKeywordValidator` (blocks write SQL keywords even inside comments) and `SqlParseValidator` (requires `SELECT` prefix). `add_limit()` injects or caps `LIMIT` at the root query level, preserving subquery limits.
+- **`src/mysql_readonly_dba_mcp/config.py`** — `DatabaseConfig` frozen dataclass, read once from env vars. Required: `MYSQL_HOST`, `MYSQL_USER`.
+- **`src/mysql_readonly_dba_mcp/handler.py`** — `run_tool()`: `ValueError` → re-raise as-is; `DatabaseError` → raise `RuntimeError` with generic message.
 
 ### MCP tools vs resources
 
-Tools (`src/mysql_mcp_server/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `explain_query`, `search_tables`, `get_table_sample`.
+Tools (`src/mysql_readonly_dba_mcp/tools/mysql.py`): `list_databases`, `list_tables`, `describe_table`, `execute_query`, `explain_query`, `search_tables`, `get_table_sample`.
 
-Resources (`src/mysql_mcp_server/resources/mysql.py`): `schema://databases`, `schema://{database}/tables` — same data as tools but as plain-text MCP resources.
+Resources (`src/mysql_readonly_dba_mcp/resources/mysql.py`): `schema://databases`, `schema://{database}/tables` — same data as tools but as plain-text MCP resources.
 
 ### Testing
 

@@ -6,10 +6,10 @@ Resources delegate to SchemaRepository — no coupling to the driver.
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ResourceError
 
-from mysql_mcp_server.db import get_schema_repo
-from mysql_mcp_server.db.query_guard import validate_identifier
-from mysql_mcp_server.handler import run_tool
-from mysql_mcp_server.logging_config import logger
+from mysql_readonly_dba_mcp.db import get_schema_repo
+from mysql_readonly_dba_mcp.db.query_guard import validate_identifier
+from mysql_readonly_dba_mcp.handler import run_tool
+from mysql_readonly_dba_mcp.logging_config import logger
 
 
 def register_resources(mcp: FastMCP) -> None:

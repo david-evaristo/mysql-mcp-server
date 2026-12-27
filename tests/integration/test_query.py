@@ -5,7 +5,7 @@ Require a real connection to the MySQL cluster.
 """
 import pytest
 
-from mysql_mcp_server.db.secure_repository import SecureQueryRepository
+from mysql_readonly_dba_mcp.db.secure_repository import SecureQueryRepository
 
 pytestmark = pytest.mark.integration
 

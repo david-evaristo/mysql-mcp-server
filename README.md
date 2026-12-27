@@ -1,14 +1,16 @@
 <div align="center">
 
-# 🐬 MySQL Model Context Protocol (MCP) Server
+<img src="https://raw.githubusercontent.com/david-evaristo/mysql-readonly-dba-mcp/main/docs/assets/logo-96.png" alt="mysql-readonly-dba-mcp logo" width="96" height="96" />
+
+# MySQL Read-Only DBA MCP Server
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![FastMCP](https://img.shields.io/badge/FastMCP-4.2+-00ADD8.svg)](https://github.com/jlowin/fastmcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![PyPI version](https://img.shields.io/pypi/v/mysql-teleport-mcp.svg?color=blue)](https://pypi.org/project/mysql-teleport-mcp/)
-[![GitHub release](https://img.shields.io/github/v/release/david-evaristo/mysql-mcp-server?include_prereleases&color=orange)](https://github.com/david-evaristo/mysql-mcp-server/releases)
+[![PyPI version](https://img.shields.io/pypi/v/mysql-readonly-dba-mcp.svg?color=blue)](https://pypi.org/project/mysql-readonly-dba-mcp/)
+[![GitHub release](https://img.shields.io/github/v/release/david-evaristo/mysql-readonly-dba-mcp?include_prereleases&color=orange)](https://github.com/david-evaristo/mysql-readonly-dba-mcp/releases)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
-[![M8ven Score](https://m8ven.ai/badge/mcp/david-evaristo/mysql-mcp-server)](https://m8ven.ai/mcp/david-evaristo/mysql-mcp-server?s=readme)
+[![M8ven Score](https://m8ven.ai/badge/mcp/david-evaristo/mysql-readonly-dba-mcp)](https://m8ven.ai/mcp/david-evaristo/mysql-readonly-dba-mcp?s=readme)
 
 **A secure, production-grade, read-only MCP server to query MySQL databases via Direct Connection or Teleport Access.**
 
@@ -20,15 +22,16 @@
 
 ## ⚡ Overview
 
-The **MySQL MCP Server** connects AI coding assistants and LLMs (such as **Claude Code**, **Claude Desktop**, and **Cursor**) directly to your MySQL clusters using the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
+**mysql-readonly-dba-mcp** connects AI coding assistants and LLMs (such as **Claude Code**, **Claude Desktop**, and **Cursor**) directly to your MySQL clusters using the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/).
 
-Designed with a **defense-in-depth read-only security model**, it allows models to inspect database schemas, search tables, sample data, and safely execute analytic `SELECT` queries without risking data modification.
+Designed with a **defense-in-depth read-only security model**, it allows models to inspect database schemas, search tables, sample data, inspect `EXPLAIN FORMAT=JSON` execution plans, and safely execute analytic `SELECT` queries without risking data modification.
 
 ---
 
 ## ✨ Key Features
 
-- 🛡️ **Guaranteed Read-Only**: Enforces read-only sessions via MySQL protocol (`SET SESSION TRANSACTION READ ONLY`) and blocks 27+ write/DDL keywords (including within comments and subqueries).
+- 🛡️ **Guaranteed Read-Only**: Enforces read-only sessions via MySQL protocol (`SET SESSION TRANSACTION READ ONLY`) and blocks 27 write/DDL keywords (including within comments and subqueries).
+- 🔍 **Query Tuning Ready**: Built-in `explain_query` tool returns `EXPLAIN FORMAT=JSON` execution plans for read-only `SELECT` queries.
 - 🔐 **Dual Connection Modes**:
   - **Teleport Access (Default)**: Connects via local Teleport mTLS tunnel with zero long-lived database credentials stored in client config.
   - **Direct MySQL**: Connects directly to any MySQL 5.7+ / 8.0+ instance with username/password and optional SSL/TLS CA verification.
@@ -107,7 +110,7 @@ Edit your `claude_desktop_config.json`:
   "mcpServers": {
     "mysql": {
       "command": "uvx",
-      "args": ["mysql-teleport-mcp"],
+      "args": ["mysql-readonly-dba-mcp"],
       "env": {
         "MYSQL_CONNECTION_MODE": "direct",
         "MYSQL_HOST": "mysql.example.com",
@@ -138,7 +141,7 @@ claude mcp add mysql -s user \
   --env MYSQL_PORT=3306 \
   --env MYSQL_USER=mcp_readonly \
   --env MYSQL_PASSWORD=secure_password \
-  -- uvx mysql-teleport-mcp
+  -- uvx mysql-readonly-dba-mcp
 ```
 
 **Option 2 — Teleport Mode:**
@@ -148,7 +151,7 @@ claude mcp add mysql -s user \
   --env MYSQL_HOST=127.0.0.1 \
   --env MYSQL_PORT=54855 \
   --env MYSQL_USER=db-readonly \
-  -- uvx mysql-teleport-mcp
+  -- uvx mysql-readonly-dba-mcp
 ```
 
 Or add to `~/.claude.json` under `mcpServers`.
@@ -161,7 +164,7 @@ Or add to `~/.claude.json` under `mcpServers`.
 In Cursor Settings > Features > MCP Servers:
 - **Name**: `mysql`
 - **Type**: `command`
-- **Command**: `uvx mysql-teleport-mcp`
+- **Command**: `uvx mysql-readonly-dba-mcp`
 - Configure environment variables via your `.env` or the client settings interface.
 
 </details>
@@ -172,7 +175,7 @@ In Cursor Settings > Features > MCP Servers:
 Start the server independently over HTTP:
 
 ```bash
-MCP_TRANSPORT=http PORT=8000 python -m mysql_mcp_server.server
+MCP_TRANSPORT=http PORT=8000 python -m mysql_readonly_dba_mcp.server
 ```
 
 Then attach to it from your MCP client:
@@ -248,14 +251,20 @@ Exposes database metadata as navigable plain-text MCP resources:
 
 ---
 
+## 🧩 Official Agent Skill (Agensi.io)
+
+A companion **MySQL Read-Only DBA** Agent Skill is distributed on Agensi.io *(link will be added after listing approval)*. It pairs with `mysql-readonly-dba-mcp` by adding step-by-step query tuning playbooks, `information_schema` audit recipes, Teleport troubleshooting guides, and client configuration generators.
+
+---
+
 ## 💻 Development & Contributing
 
 ### Local Setup
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/david-evaristo/mysql-mcp-server.git
-cd mysql-mcp-server
+git clone https://github.com/david-evaristo/mysql-readonly-dba-mcp.git
+cd mysql-readonly-dba-mcp
 
 # 2. Setup virtualenv with uv
 uv venv
@@ -269,27 +278,30 @@ cp .env.example .env
 ### Running Tests & Quality Checks
 
 ```bash
-# Run unit tests (no database required)
-pytest tests/ --ignore=tests/integration
+# Run unit tests (default — skips integration tests, no database required)
+pytest
+
+# Run live integration tests (requires real MySQL / Teleport)
+pytest -m integration
 
 # Run tests with coverage
-pytest --cov=mysql_mcp_server --ignore=tests/integration
+pytest --cov=mysql_readonly_dba_mcp --ignore=tests/integration
 
 # Run linter and type checks
 ruff check .
 mypy src
 
 # Interactive inspection with FastMCP Dev UI
-fastmcp dev src/mysql_mcp_server/server.py
+fastmcp dev src/mysql_readonly_dba_mcp/server.py
 ```
 
 ### Releasing
 
-Releases follow [Semantic Versioning](https://semver.org/). Publishing a GitHub Release automatically builds, tests, and publishes `mysql-teleport-mcp` to PyPI via Trusted Publishing:
+Releases follow [Semantic Versioning](https://semver.org/). Publishing a GitHub Release automatically builds, tests, and publishes `mysql-readonly-dba-mcp` to PyPI via Trusted Publishing:
 
 ```bash
-git tag v1.3.1
-git push origin v1.3.1
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
 ---

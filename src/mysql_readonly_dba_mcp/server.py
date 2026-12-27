@@ -1,10 +1,10 @@
-"""Entry point for python -m mysql_mcp_server.server — selects transport via env."""
+"""Entry point for python -m mysql_readonly_dba_mcp.server — selects transport via env."""
 import logging
 import os
 
-from mysql_mcp_server.config import get_transport
-from mysql_mcp_server.initialization import mcp
-from mysql_mcp_server.logging_config import configure_logging
+from mysql_readonly_dba_mcp.config import get_transport
+from mysql_readonly_dba_mcp.initialization import mcp
+from mysql_readonly_dba_mcp.logging_config import configure_logging
 
 if __name__ == "__main__":
     configure_logging()

@@ -6,7 +6,7 @@ def _build_registered_handlers():
     """Register resources on a fake MCP and return {uri: handler}."""
     from fastmcp import FastMCP
 
-    from mysql_mcp_server.resources.mysql import register_resources
+    from mysql_readonly_dba_mcp.resources.mysql import register_resources
 
     registered = {}
     mcp = MagicMock(spec=FastMCP)
@@ -30,8 +30,8 @@ class TestResourceDatabases:
         ctx = MagicMock()
         dbs = ["db1", "db2", "db3"]
 
-        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
+        with patch("mysql_readonly_dba_mcp.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
             result = await _HANDLERS["schema://databases"](ctx)
 
         assert "Databases available" in result
@@ -43,8 +43,8 @@ class TestResourceDatabases:
         ctx = MagicMock()
         dbs = ["alpha", "beta"]
 
-        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
+        with patch("mysql_readonly_dba_mcp.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.resources.mysql.run_tool", new=AsyncMock(return_value=dbs)):
             result = await _HANDLERS["schema://databases"](ctx)
 
         lines = result.splitlines()
@@ -62,8 +62,8 @@ class TestResourceTables:
             {"table_name": "orders", "approx_rows": None, "size_mb": None},
         ]
 
-        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
+        with patch("mysql_readonly_dba_mcp.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
             result = await _HANDLERS["schema://{database}/tables"](database="mydb", ctx=ctx)
 
         assert "mydb" in result
@@ -75,8 +75,8 @@ class TestResourceTables:
         ctx = MagicMock()
         tables = [{"table_name": "events", "approx_rows": None, "size_mb": None}]
 
-        with patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
+        with patch("mysql_readonly_dba_mcp.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.resources.mysql.run_tool", new=AsyncMock(return_value=tables)):
             result = await _HANDLERS["schema://{database}/tables"](database="db", ctx=ctx)
 
         assert "events" in result
@@ -105,8 +105,8 @@ class TestResourceTableDetails:
         }
 
         with (
-            patch("mysql_mcp_server.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())),
-            patch("mysql_mcp_server.resources.mysql.run_tool", new=AsyncMock(return_value=info)),
+            patch("mysql_readonly_dba_mcp.resources.mysql.get_schema_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_readonly_dba_mcp.resources.mysql.run_tool", new=AsyncMock(return_value=info)),
         ):
             result = await _HANDLERS["schema://{database}/{table}"](database="mydb", table="users", ctx=ctx)
 

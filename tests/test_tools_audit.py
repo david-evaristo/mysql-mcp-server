@@ -10,14 +10,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from mysql_mcp_server import audit
+from mysql_readonly_dba_mcp import audit
 
 
 def _build_tool_registry():
     """Register tools on a fake MCP and return {name: fn}."""
     from typing import Any
 
-    from mysql_mcp_server.tools.mysql import register_tools
+    from mysql_readonly_dba_mcp.tools.mysql import register_tools
 
     registry = {}
 
@@ -49,8 +49,8 @@ class TestExecuteQueryAudit:
         fake_result = {"rows": [], "row_count": 0, "columns": [], "limited": False}
         ctx = MagicMock()
 
-        with patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
+        with patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
              patch.object(audit, "log_query_event") as mock_audit:
             result = await tools["execute_query"](sql=sql, ctx=ctx, database=database)
 
@@ -64,8 +64,8 @@ class TestExecuteQueryAudit:
         ctx = MagicMock()
 
         with (
-            patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
-            patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
+            patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
             patch.object(audit, "log_query_event") as mock_audit,
             pytest.raises(ValueError, match="blocked"),
         ):
@@ -85,8 +85,8 @@ class TestGetTableSampleAudit:
         fake_result = {"rows": [], "row_count": 0, "columns": [], "limited": False}
         ctx = MagicMock()
 
-        with patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
+        with patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
              patch.object(audit, "log_query_event") as mock_audit:
             result = await tools["get_table_sample"](database=database, table=table, ctx=ctx, rows=rows)
 
@@ -101,8 +101,8 @@ class TestGetTableSampleAudit:
         ctx = MagicMock()
 
         with (
-            patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
-            patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(side_effect=RuntimeError("db down"))),
+            patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(side_effect=RuntimeError("db down"))),
             patch.object(audit, "log_query_event") as mock_audit,
             pytest.raises(RuntimeError, match="db down"),
         ):
@@ -124,8 +124,8 @@ class TestExplainQueryAudit:
         fake_result = {"database": database, "query": sql, "plan": {"query_block": {"select_id": 1}}}
         ctx = MagicMock()
 
-        with patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
-             patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
+        with patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())), \
+             patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(return_value=fake_result)), \
              patch.object(audit, "log_query_event") as mock_audit:
             result = await tools["explain_query"](sql=sql, ctx=ctx, database=database)
 
@@ -139,8 +139,8 @@ class TestExplainQueryAudit:
         ctx = MagicMock()
 
         with (
-            patch("mysql_mcp_server.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
-            patch("mysql_mcp_server.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
+            patch("mysql_readonly_dba_mcp.tools.mysql.get_query_repo", new=AsyncMock(return_value=MagicMock())),
+            patch("mysql_readonly_dba_mcp.tools.mysql.run_tool", new=AsyncMock(side_effect=ValueError("blocked"))),
             patch.object(audit, "log_query_event") as mock_audit,
             pytest.raises(ValueError, match="blocked"),
         ):
@@ -156,7 +156,7 @@ class TestToolAnnotations:
         """Every registered MCP tool must declare all four boolean MCP annotation hints."""
         from fastmcp import FastMCP
 
-        from mysql_mcp_server.tools.mysql import register_tools
+        from mysql_readonly_dba_mcp.tools.mysql import register_tools
 
         server = FastMCP("test-mysql-mcp")
         register_tools(server)

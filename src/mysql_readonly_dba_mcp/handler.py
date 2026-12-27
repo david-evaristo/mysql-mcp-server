@@ -11,8 +11,8 @@ from collections.abc import Awaitable
 
 from fastmcp.exceptions import ToolError
 
-from mysql_mcp_server.db.exceptions import DatabaseError, QueryTimeoutError
-from mysql_mcp_server.rate_limiter import RateLimiter
+from mysql_readonly_dba_mcp.db.exceptions import DatabaseError, QueryTimeoutError
+from mysql_readonly_dba_mcp.rate_limiter import RateLimiter
 
 _rate_limiter: RateLimiter | None = None
 

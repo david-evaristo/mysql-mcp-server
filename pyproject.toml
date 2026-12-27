@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "mysql-teleport-mcp"
-version = "1.3.1"
-description = "Read-only MCP server for querying MySQL via Direct Connection or Teleport Access"
+name = "mysql-readonly-dba-mcp"
+version = "1.4.0"
+description = "Read-only MySQL DBA MCP server with QueryGuard, EXPLAIN FORMAT=JSON, Teleport mTLS & Direct TLS support"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "David Evaristo" }]
-keywords = ["mcp", "mysql", "teleport", "model-context-protocol", "fastmcp", "read-only", "database", "ai-agent"]
+keywords = ["mcp", "mysql", "dba", "teleport", "explain", "model-context-protocol", "fastmcp", "read-only", "database", "ai-agent"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -33,9 +33,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/david-evaristo/mysql-mcp-server"
-Repository = "https://github.com/david-evaristo/mysql-mcp-server"
-Issues = "https://github.com/david-evaristo/mysql-mcp-server/issues"
+Homepage = "https://github.com/david-evaristo/mysql-readonly-dba-mcp"
+Repository = "https://github.com/david-evaristo/mysql-readonly-dba-mcp"
+Issues = "https://github.com/david-evaristo/mysql-readonly-dba-mcp/issues"
 
 [project.optional-dependencies]
 dev = [
@@ -49,15 +49,15 @@ dev = [
 ]
 
 [project.scripts]
-mysql-teleport-mcp = "mysql_mcp_server.cli:main"
-mysql-mcp-server = "mysql_mcp_server.cli:main"
+mysql-readonly-dba-mcp = "mysql_readonly_dba_mcp.cli:main"
+mysql-mcp-server = "mysql_readonly_dba_mcp.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/mysql_mcp_server"]
+packages = ["src/mysql_readonly_dba_mcp"]
 
 [tool.hatch.build.targets.sdist]
 only-include = [
-    "src/mysql_mcp_server",
+    "src/mysql_readonly_dba_mcp",
     "tests",
     "README.md",
     "LICENSE",
@@ -70,6 +70,7 @@ asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 pythonpath = ["src"]
 markers = ["integration: tests that require a live MySQL connection"]
+addopts = "-m 'not integration'"
 
 [tool.ruff]
 line-length = 120

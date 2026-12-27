@@ -10,10 +10,10 @@ import pytest
 import pytest_asyncio
 from dotenv import load_dotenv
 
-from mysql_mcp_server.config import DatabaseConfig
-from mysql_mcp_server.db.lifespan import ConnectionPool
-from mysql_mcp_server.db.repository import QueryRepository, SchemaRepository
-from mysql_mcp_server.db.secure_repository import SecureQueryRepository
+from mysql_readonly_dba_mcp.config import DatabaseConfig
+from mysql_readonly_dba_mcp.db.lifespan import ConnectionPool
+from mysql_readonly_dba_mcp.db.repository import QueryRepository, SchemaRepository
+from mysql_readonly_dba_mcp.db.secure_repository import SecureQueryRepository
 
 
 @pytest_asyncio.fixture(scope="session")

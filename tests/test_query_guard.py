@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from mysql_mcp_server.db.query_guard import (
+from mysql_readonly_dba_mcp.db.query_guard import (
     SqlParseValidator,
     WriteKeywordValidator,
     add_limit,

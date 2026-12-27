@@ -10,10 +10,10 @@ from fastmcp import Context, FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from mysql_mcp_server import audit
-from mysql_mcp_server.db import get_query_repo, get_schema_repo
-from mysql_mcp_server.handler import run_tool
-from mysql_mcp_server.logging_config import logger
+from mysql_readonly_dba_mcp import audit
+from mysql_readonly_dba_mcp.db import get_query_repo, get_schema_repo
+from mysql_readonly_dba_mcp.handler import run_tool
+from mysql_readonly_dba_mcp.logging_config import logger
 
 _READ_ONLY_ANNOTATIONS = ToolAnnotations(
     read_only_hint=True,

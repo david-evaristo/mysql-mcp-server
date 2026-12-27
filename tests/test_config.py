@@ -3,7 +3,30 @@ import warnings
 
 import pytest
 
-from mysql_mcp_server.config import DatabaseConfig
+from mysql_readonly_dba_mcp.config import DatabaseConfig
+
+_CONFIG_ENV_VARS = (
+    "MYSQL_CONNECTION_MODE",
+    "MYSQL_HOST",
+    "MYSQL_PORT",
+    "MYSQL_USER",
+    "MYSQL_PASSWORD",
+    "MYSQL_DATABASE",
+    "MYSQL_SSL_CA",
+    "MCP_MAX_ROWS",
+    "MCP_POOL_MIN",
+    "MCP_POOL_MAX",
+    "MCP_CONNECT_TIMEOUT",
+    "MCP_QUERY_TIMEOUT",
+    "MCP_RATE_LIMIT",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean_db_env(monkeypatch):
+    """Isolate unit tests from host environment variables and .env side effects."""
+    for key in _CONFIG_ENV_VARS:
+        monkeypatch.delenv(key, raising=False)
 
 
 class TestDatabaseConfigFromEnv:

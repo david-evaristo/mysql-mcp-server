@@ -1,7 +1,7 @@
-"""Tests for mysql_mcp_server.prompts.mysql."""
+"""Tests for mysql_readonly_dba_mcp.prompts.mysql."""
 from fastmcp import FastMCP
 
-from mysql_mcp_server.prompts.mysql import register_prompts
+from mysql_readonly_dba_mcp.prompts.mysql import register_prompts
 
 
 def _build_prompt_registry():

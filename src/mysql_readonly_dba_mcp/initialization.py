@@ -6,21 +6,39 @@ and tool/resource registration are isolated in `_create_mcp()` to simplify
 mocking in tests.
 """
 from functools import partial
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as package_version
 
 from dotenv import load_dotenv
 from fastmcp import FastMCP
+from mcp.types import Icon
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from mysql_mcp_server import handler as _handler
-from mysql_mcp_server.config import DatabaseConfig
-from mysql_mcp_server.db.lifespan import build_lifespan
-from mysql_mcp_server.prompts.mysql import register_prompts
-from mysql_mcp_server.rate_limiter import RateLimiter
-from mysql_mcp_server.resources.mysql import register_resources
-from mysql_mcp_server.tools.mysql import register_tools
+from mysql_readonly_dba_mcp import handler as _handler
+from mysql_readonly_dba_mcp.config import DatabaseConfig
+from mysql_readonly_dba_mcp.db.lifespan import build_lifespan
+from mysql_readonly_dba_mcp.prompts.mysql import register_prompts
+from mysql_readonly_dba_mcp.rate_limiter import RateLimiter
+from mysql_readonly_dba_mcp.resources.mysql import register_resources
+from mysql_readonly_dba_mcp.tools.mysql import register_tools
 
 load_dotenv()
+
+_PACKAGE_NAME = "mysql-readonly-dba-mcp"
+_FALLBACK_VERSION = "1.4.0"
+_WEBSITE_URL = "https://github.com/david-evaristo/mysql-readonly-dba-mcp"
+_ICON_URL = (
+    "https://raw.githubusercontent.com/david-evaristo/"
+    "mysql-readonly-dba-mcp/main/docs/assets/logo-96.png"
+)
+
+
+def _get_version() -> str:
+    try:
+        return package_version(_PACKAGE_NAME)
+    except PackageNotFoundError:
+        return _FALLBACK_VERSION
 
 
 def _create_mcp() -> FastMCP:
@@ -36,8 +54,10 @@ def _create_mcp() -> FastMCP:
     else:
         _handler.configure_rate_limiter(None)
     _COMMON_GUIDANCE = (
-        "Use list_databases to see available databases, list_tables to explore "
-        "the schema, describe_table to see columns, and execute_query to query data."
+        "Use list_databases to see available databases, list_tables or search_tables "
+        "to explore the schema, describe_table to see columns and indexes, "
+        "get_table_sample to preview rows, explain_query to inspect EXPLAIN FORMAT=JSON "
+        "execution plans, and execute_query to run read-only SELECT queries."
     )
     if config.mode == "direct":
         instructions = (
@@ -55,7 +75,16 @@ def _create_mcp() -> FastMCP:
         )
 
     server = FastMCP(
-        name="mysql-mcp-server",
+        name=_PACKAGE_NAME,
+        version=_get_version(),
+        website_url=_WEBSITE_URL,
+        icons=[
+            Icon(
+                src=_ICON_URL,
+                mime_type="image/png",
+                sizes=["96x96"],
+            )
+        ],
         instructions=instructions,
         lifespan=partial(build_lifespan, config=config),
         mask_error_details=True,

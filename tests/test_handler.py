@@ -4,8 +4,8 @@ import logging
 import pytest
 from fastmcp.exceptions import ToolError
 
-from mysql_mcp_server.db.exceptions import DatabaseError
-from mysql_mcp_server.handler import run_tool
+from mysql_readonly_dba_mcp.db.exceptions import DatabaseError
+from mysql_readonly_dba_mcp.handler import run_tool
 
 _log = logging.getLogger("test")
 
@@ -47,7 +47,7 @@ class TestRunTool:
 class TestRunToolRateLimit:
     @pytest.fixture(autouse=True)
     def reset_rate_limiter(self):
-        import mysql_mcp_server.handler as _handler
+        import mysql_readonly_dba_mcp.handler as _handler
         _handler.reset_rate_limiter()
         yield
         _handler.reset_rate_limiter()
@@ -60,8 +60,8 @@ class TestRunToolRateLimit:
         assert result == 99
 
     async def test_call_within_rate_limit_passes(self):
-        import mysql_mcp_server.handler as _handler
-        from mysql_mcp_server.rate_limiter import RateLimiter
+        import mysql_readonly_dba_mcp.handler as _handler
+        from mysql_readonly_dba_mcp.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=5, window=60.0))
 
         async def _coro():
@@ -71,8 +71,8 @@ class TestRunToolRateLimit:
         assert result == "ok"
 
     async def test_call_over_rate_limit_raises_runtime_error(self):
-        import mysql_mcp_server.handler as _handler
-        from mysql_mcp_server.rate_limiter import RateLimiter
+        import mysql_readonly_dba_mcp.handler as _handler
+        from mysql_readonly_dba_mcp.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         async def _coro():
@@ -83,8 +83,8 @@ class TestRunToolRateLimit:
             await run_tool("op", _coro(), _log)  # second: blocked
 
     async def test_coroutine_not_executed_when_rate_limited(self):
-        import mysql_mcp_server.handler as _handler
-        from mysql_mcp_server.rate_limiter import RateLimiter
+        import mysql_readonly_dba_mcp.handler as _handler
+        from mysql_readonly_dba_mcp.rate_limiter import RateLimiter
         _handler.configure_rate_limiter(RateLimiter(limit=1, window=60.0))
 
         executed = []
