@@ -253,7 +253,7 @@ Exposes database metadata as navigable plain-text MCP resources:
 
 ## 🧩 Official Agent Skill (Agensi.io)
 
-A companion **MySQL Read-Only DBA** Agent Skill is distributed on Agensi.io *(link will be added after listing approval)*. It pairs with `mysql-readonly-dba-mcp` by adding step-by-step query tuning playbooks, `information_schema` audit recipes, Teleport troubleshooting guides, and client configuration generators.
+A companion **[MySQL Read-Only DBA MCP: Safe Query Tuning & EXPLAIN](https://www.agensi.io/r/DAVIDEVARISTO?to=/skills/mysql-read-only-dba-mcp-safe-query-tuning-explain)** Agent Skill is available on Agensi.io. It pairs with `mysql-readonly-dba-mcp` by adding step-by-step query tuning playbooks, `information_schema` audit recipes, Teleport troubleshooting guides, and client configuration generators.
 
 ---
 
