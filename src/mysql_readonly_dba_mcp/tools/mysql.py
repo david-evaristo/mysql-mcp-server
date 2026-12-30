@@ -142,7 +142,8 @@ def register_tools(mcp: FastMCP) -> None:
             rows:     Number of sample rows (default 5, maximum 20)
         """
         repo = await get_query_repo(ctx)
-        sql_repr = f"SELECT * FROM `{database}`.`{table}` LIMIT {max(1, min(rows, 20))}"
+        # Audit display string only; never executed.
+        sql_repr = f"SELECT * FROM `{database}`.`{table}` LIMIT {max(1, min(rows, 20))}"  # nosec B608
         return await _run_audited_query(
             "get_table_sample",
             repo.get_table_sample(database, table, rows),

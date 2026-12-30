@@ -172,16 +172,42 @@ In Cursor Settings > Features > MCP Servers:
 <details>
 <summary><b>Running via HTTP / Microservice Mode</b></summary>
 
-Start the server independently over HTTP:
+Start the server independently over HTTP using the unified CLI:
 
 ```bash
-MCP_TRANSPORT=http PORT=8000 python -m mysql_readonly_dba_mcp.server
+uvx mysql-readonly-dba-mcp --transport http --port 8000
 ```
+
+*(The legacy module form `MCP_TRANSPORT=http PORT=8000 python -m mysql_readonly_dba_mcp.server` remains supported.)*
 
 Then attach to it from your MCP client:
 ```bash
 claude mcp add mysql --transport http http://127.0.0.1:8000
 ```
+
+</details>
+
+<details>
+<summary><b>CLI Options &amp; Connectivity Check</b></summary>
+
+`--help`, `--version`, and `--check` work without starting the MCP server (`--help` and `--version` require no `MYSQL_*` environment variables):
+
+```bash
+uvx mysql-readonly-dba-mcp --help
+uvx mysql-readonly-dba-mcp --version
+uvx mysql-readonly-dba-mcp --check
+uvx mysql-readonly-dba-mcp --check --json --env-file /path/to/.env
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--transport {stdio,http,streamable-http}` | `stdio` | MCP transport protocol (`http` aliases `streamable-http`) |
+| `--host` | `MCP_HOST` or `127.0.0.1` | Bind host for HTTP transport |
+| `--port` | `PORT` or `8000` | Bind port for HTTP transport (`1..65535`) |
+| `--env-file PATH` | auto `.env` | Load a specific `.env` file (overrides current environment) |
+| `--check` | `false` | Validate config and run a read-only `SELECT 1` probe, then exit |
+| `--json` | `false` | Emit `--check` output as JSON (passwords are always redacted) |
+| `--version` | — | Print package version and exit |
 
 </details>
 
@@ -300,12 +326,14 @@ fastmcp dev src/mysql_readonly_dba_mcp/server.py
 Releases follow [Semantic Versioning](https://semver.org/). Publishing a GitHub Release automatically builds, tests, and publishes `mysql-readonly-dba-mcp` to PyPI via Trusted Publishing:
 
 ```bash
-git tag v1.4.0
-git push origin v1.4.0
+git tag v1.5.0
+git push origin v1.5.0
 ```
 
 ---
 
-## 📄 License
+## 📄 Privacy & License
+
+See [PRIVACY.md](PRIVACY.md) for local/self-hosted execution and credential handling details.
 
 This project is licensed under the [MIT License](https://opensource.org/licenses/MIT).

@@ -29,6 +29,7 @@ jobs:
           uv run pytest tests/ --ignore=tests/integration
           uv run ruff check .
           uv run mypy src
+          uv run bandit -r src
 
       - name: Build wheel and sdist
         run: uv build

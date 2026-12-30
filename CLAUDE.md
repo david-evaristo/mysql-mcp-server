@@ -13,11 +13,22 @@ cp .env.example .env  # fill in real credentials
 # Run (stdio — Claude Desktop / Cursor)
 mysql-readonly-dba-mcp  # or: python -m mysql_readonly_dba_mcp.cli
 
-# Run (HTTP)
-MCP_TRANSPORT=http python -m mysql_readonly_dba_mcp.server
+# Run (HTTP / streamable-http)
+mysql-readonly-dba-mcp --transport http --port 8000
+# Legacy form still supported: MCP_TRANSPORT=http python -m mysql_readonly_dba_mcp.server
+
+# CLI utilities (no import-time env crash on --help / --version)
+mysql-readonly-dba-mcp --help
+mysql-readonly-dba-mcp --version
+mysql-readonly-dba-mcp --check --json --env-file .env
 
 # Inspect available tools interactively
 fastmcp dev src/mysql_readonly_dba_mcp/server.py
+
+# Security & quality checks
+ruff check .
+mypy src
+bandit -r src
 
 # Tests (unit only by default via addopts = "-m 'not integration'" — no DB required)
 pytest
@@ -38,8 +49,9 @@ pytest --cov=mysql_readonly_dba_mcp --ignore=tests/integration
 
 | File | Purpose |
 |---|---|
-| `src/mysql_readonly_dba_mcp/cli.py` | stdio transport — `mysql-readonly-dba-mcp` console script (alias: `mysql-mcp-server`) |
-| `src/mysql_readonly_dba_mcp/server.py` | Selects transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
+| `src/mysql_readonly_dba_mcp/_version.py` | Package name and version helpers decoupled from import-time config validation |
+| `src/mysql_readonly_dba_mcp/cli.py` | Unified CLI (`--transport`, `--host`, `--port`, `--env-file`, `--check`, `--json`, `--version`) with lazy `initialization` import |
+| `src/mysql_readonly_dba_mcp/server.py` | Legacy module runner selecting transport via `MCP_TRANSPORT` env (`stdio` or `http`) |
 
 Both import `mcp` from `src/mysql_readonly_dba_mcp/initialization.py`, which is the FastMCP singleton.
 

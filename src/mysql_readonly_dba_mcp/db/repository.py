@@ -213,14 +213,15 @@ class SchemaRepository(BaseRepository):
         where += " AND TABLE_NAME LIKE %s"
         params.append(pattern)
 
-        sql = f"""
+        # Static WHERE fragments only; user inputs are bound via params.
+        sql = f"""  # nosec B608
             SELECT TABLE_SCHEMA AS `database`, TABLE_NAME AS `table`,
                    TABLE_ROWS AS approx_rows
             FROM information_schema.TABLES
             WHERE {where}
             ORDER BY TABLE_SCHEMA, TABLE_NAME
             LIMIT 200
-        """
+        """  # nosec B608
         try:
             async with self._cursor() as cur:
                 await cur.execute(sql, params)
@@ -404,7 +405,8 @@ class QueryRepository(BaseRepository):
         valid = await self._table_cache.get_valid_tables(database)
         if table not in valid:
             raise ValueError(f"Table '{database}.{table}' not found.")
-        sql = f"SELECT * FROM `{database}`.`{table}` LIMIT {sample_size}"
+        # Identifiers validated against allowlist and cached tables.
+        sql = f"SELECT * FROM `{database}`.`{table}` LIMIT {sample_size}"  # nosec B608
 
         async def _run() -> tuple:
             """Run the sample query and return the rows and column names."""

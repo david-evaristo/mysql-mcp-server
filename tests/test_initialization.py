@@ -26,12 +26,13 @@ class TestCreateMcp:
     """``_create_mcp`` configures package metadata, icon, and guidance for both modes."""
 
     def test_server_metadata_and_icon(self):
+        from mysql_readonly_dba_mcp._version import get_version
         from mysql_readonly_dba_mcp.initialization import _create_mcp
 
         server = _create_mcp()
 
         assert server.name == "mysql-readonly-dba-mcp"
-        assert server.version == "1.4.0"
+        assert server.version == get_version()
         assert server.website_url == "https://github.com/david-evaristo/mysql-readonly-dba-mcp"
         assert server.icons is not None
         assert len(server.icons) == 1

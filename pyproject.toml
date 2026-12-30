@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mysql-readonly-dba-mcp"
-version = "1.4.0"
+version = "1.5.0"
 description = "Read-only MySQL DBA MCP server with QueryGuard, EXPLAIN FORMAT=JSON, Teleport mTLS & Direct TLS support"
 readme = "README.md"
 license = "MIT"
@@ -60,6 +60,7 @@ only-include = [
     "src/mysql_readonly_dba_mcp",
     "tests",
     "README.md",
+    "PRIVACY.md",
     "LICENSE",
     "pyproject.toml",
 ]
